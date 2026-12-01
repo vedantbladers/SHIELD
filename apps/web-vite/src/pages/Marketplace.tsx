@@ -7,6 +7,8 @@ interface Vendor {
   alias: string;
   role: string;
   trust_score: number;
+  verification_score?: number;
+  verified_cert_count?: number;
   cert_badges: string[];
   skills: string[];
   completed_deals: number;
@@ -210,12 +212,22 @@ export default function Marketplace() {
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <div className="flex items-center gap-1.5 text-cyan-400 font-bold">
-                        <Star className="w-4 h-4 fill-cyan-400" />
-                        <span className="text-xl leading-none">{vendor.trust_score}</span>
+                    <div className="flex items-center gap-4 text-right">
+                      <div>
+                        <div className="flex items-center justify-end gap-1 text-cyan-400 font-bold">
+                          <Star className="w-4 h-4 fill-cyan-400" />
+                          <span className="text-xl leading-none">{vendor.trust_score}</span>
+                        </div>
+                        <span className="text-[10px] text-slate-600 font-bold uppercase tracking-tighter">Trust Score</span>
                       </div>
-                      <span className="text-[10px] text-slate-600 font-bold uppercase tracking-tighter">Trust Score</span>
+                      <div className="h-8 w-px bg-slate-800" />
+                      <div>
+                        <div className="flex items-center justify-end gap-1 text-emerald-400 font-bold">
+                          <BadgeCheck className="w-4 h-4" />
+                          <span className="text-xl leading-none">{vendor.verification_score ?? 0}</span>
+                        </div>
+                        <span className="text-[10px] text-slate-600 font-bold uppercase tracking-tighter">Cert Score</span>
+                      </div>
                     </div>
                   </div>
 

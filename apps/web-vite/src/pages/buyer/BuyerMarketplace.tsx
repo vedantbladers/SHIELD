@@ -100,9 +100,16 @@ export default function BuyerMarketplace() {
                       </div>
                     </div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-xl font-extrabold text-indigo-600">{vendor.trust_score || 0}</div>
-                    <div className="text-[9px] text-slate-500 uppercase tracking-widest">Trust</div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-center">
+                      <div className="text-xl font-extrabold text-indigo-600">{vendor.trust_score || 0}</div>
+                      <div className="text-[9px] text-slate-500 uppercase tracking-widest">Trust</div>
+                    </div>
+                    <div className="h-7 w-px bg-slate-200" />
+                    <div className="text-center">
+                      <div className="text-xl font-extrabold text-emerald-600">{vendor.verification_score || 0}</div>
+                      <div className="text-[9px] text-slate-500 uppercase tracking-widest">Certs</div>
+                    </div>
                   </div>
                 </div>
 

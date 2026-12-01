@@ -64,6 +64,7 @@ export default function VendorProfile() {
   const profile = {
     alias: vendor.alias,
     trust_score: vendor.trust_score ?? 50,
+    verification_score: vendor.verification_score ?? 0,
     created_at: new Date().toISOString(), // Placeholder joined date
     rating_as_vendor: vendorReviews.length > 0 ? (vendorReviews.reduce((sum: number, r: any) => sum + r.rating, 0) / vendorReviews.length) : 5.0,
     total_vendor_reviews: vendorReviews.length,
@@ -132,12 +133,19 @@ export default function VendorProfile() {
                     Verified Expert
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 py-6 border-y border-slate-800/60">
+                  <div className="grid grid-cols-3 gap-2 py-6 border-y border-slate-800/60">
                     <div className="text-center">
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter mb-1">Trust Score</p>
                       <div className="flex items-center justify-center gap-1 text-white font-black text-xl">
                         <Star className="w-4 h-4 fill-cyan-500 text-cyan-500" />
                         {profile.trust_score}
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter mb-1">Cert Score</p>
+                      <div className="flex items-center justify-center gap-1 text-emerald-400 font-black text-xl">
+                        <BadgeCheck className="w-4 h-4 text-emerald-400" />
+                        {profile.verification_score}
                       </div>
                     </div>
                     <div className="text-center">

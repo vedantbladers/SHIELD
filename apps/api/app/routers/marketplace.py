@@ -71,40 +71,28 @@ async def get_public_landing(db: AsyncSession = Depends(get_db)):
         }
 
 
-@router.get("/public/vendors")
-async def get_public_marketplace_vendors(
-    category: str = Query("All"),
-    db: AsyncSession = Depends(get_db),
-):
-    col = await get_collection("vendor_profiles")
-
-    # Build Mongo filter
-    mongo_filter = {"is_active": True}
-    if category and category != "All":
-        mongo_filter["$or"] = [
-            {"categories": {"$regex": category, "$options": "i"}},
-            {"skills": {"$regex": category, "$options": "i"}},
-        ]
-
-    vendors = await col.find(mongo_filter).sort("trust_score", -1).limit(50).to_list(length=50)
-
-    # Enrich with cert data from Prisma
+async def _enrich_vendors(vendors: list[dict], db: AsyncSession) -> list[dict]:
+    """Enrich MongoDB vendor profiles with PostgreSQL trust, cert badges, and verification score."""
     vendor_aliases = [v["alias"] for v in vendors]
-    cert_map = {}
-    stats_map = {}
+    cert_map: dict[str, list[str]] = {}
+    verif_scores_map: dict[str, list[int]] = {}
+    stats_map: dict[str, dict] = {}
 
     if vendor_aliases:
         res = await db.execute(
-            select(Certification.vendor_alias, Certification.cert_type)
-            .where(
+            select(
+                Certification.vendor_alias,
+                Certification.cert_type,
+                Certification.verification_score,
+            ).where(
                 Certification.vendor_alias.in_(vendor_aliases),
                 Certification.verified == True,
-                Certification.review_status == "APPROVED"
+                Certification.review_status == "APPROVED",
             )
         )
-        certs = res.all()
-        for v_alias, c_type in certs:
+        for v_alias, c_type, v_score in res.all():
             cert_map.setdefault(v_alias, []).append(c_type)
+            verif_scores_map.setdefault(v_alias, []).append(v_score or 0)
 
         res_stats = await db.execute(
             select(AliasDirectory.alias, AliasDirectory.trust_score, AliasDirectory.completed_deals)
@@ -115,21 +103,48 @@ async def get_public_marketplace_vendors(
 
     enriched = []
     for v in vendors:
-        vendor_certs = cert_map.get(v["alias"], [])
-        stats = stats_map.get(v["alias"], {"trust_score": v.get("trust_score", 50.0), "completed_deals": v.get("completed_deals", 0)})
+        alias = v["alias"]
+        vendor_certs = cert_map.get(alias, [])
+        scores = verif_scores_map.get(alias, [])
+        avg_verif = round(sum(scores) / len(scores), 1) if scores else 0
+        stats = stats_map.get(
+            alias,
+            {"trust_score": v.get("trust_score", 50.0), "completed_deals": v.get("completed_deals", 0)},
+        )
         enriched.append({
-            "alias": v["alias"],
+            "alias": alias,
             "service_description": v.get("service_description", ""),
             "categories": v.get("categories", []),
             "skills": v.get("skills", []),
             "experience_years": v.get("experience_years", 0),
             "rate_range": v.get("rate_range", {"min": 0, "max": 0}),
             "trust_score": stats["trust_score"],
+            "verification_score": avg_verif,
+            "verified_cert_count": len(scores),
             "completed_deals": stats["completed_deals"],
             "is_verified": len(vendor_certs) > 0,
             "certifications": vendor_certs,
         })
 
+    return enriched
+
+
+@router.get("/public/vendors")
+async def get_public_marketplace_vendors(
+    category: str = Query("All"),
+    db: AsyncSession = Depends(get_db),
+):
+    col = await get_collection("vendor_profiles")
+
+    mongo_filter = {"is_active": True}
+    if category and category != "All":
+        mongo_filter["$or"] = [
+            {"categories": {"$regex": category, "$options": "i"}},
+            {"skills": {"$regex": category, "$options": "i"}},
+        ]
+
+    vendors = await col.find(mongo_filter).sort("trust_score", -1).limit(50).to_list(length=50)
+    enriched = await _enrich_vendors(vendors, db)
     return {"data": enriched, "error": None}
 
 
@@ -141,7 +156,6 @@ async def get_marketplace_vendors(
 ):
     col = await get_collection("vendor_profiles")
 
-    # Build Mongo filter
     mongo_filter = {"is_active": True}
     if category and category != "All":
         mongo_filter["$or"] = [
@@ -150,47 +164,5 @@ async def get_marketplace_vendors(
         ]
 
     vendors = await col.find(mongo_filter).sort("trust_score", -1).limit(50).to_list(length=50)
-
-    # Enrich with cert data from Prisma
-    vendor_aliases = [v["alias"] for v in vendors]
-    cert_map = {}
-    stats_map = {}
-
-    if vendor_aliases:
-        res = await db.execute(
-            select(Certification.vendor_alias, Certification.cert_type)
-            .where(
-                Certification.vendor_alias.in_(vendor_aliases),
-                Certification.verified == True,
-                Certification.review_status == "APPROVED"
-            )
-        )
-        certs = res.all()
-        for v_alias, c_type in certs:
-            cert_map.setdefault(v_alias, []).append(c_type)
-
-        res_stats = await db.execute(
-            select(AliasDirectory.alias, AliasDirectory.trust_score, AliasDirectory.completed_deals)
-            .where(AliasDirectory.alias.in_(vendor_aliases))
-        )
-        for alias_val, ts, cd in res_stats.all():
-            stats_map[alias_val] = {"trust_score": ts, "completed_deals": cd}
-
-    enriched = []
-    for v in vendors:
-        vendor_certs = cert_map.get(v["alias"], [])
-        stats = stats_map.get(v["alias"], {"trust_score": v.get("trust_score", 50.0), "completed_deals": v.get("completed_deals", 0)})
-        enriched.append({
-            "alias": v["alias"],
-            "service_description": v.get("service_description", ""),
-            "categories": v.get("categories", []),
-            "skills": v.get("skills", []),
-            "experience_years": v.get("experience_years", 0),
-            "rate_range": v.get("rate_range", {"min": 0, "max": 0}),
-            "trust_score": stats["trust_score"],
-            "completed_deals": stats["completed_deals"],
-            "is_verified": len(vendor_certs) > 0,
-            "certifications": vendor_certs,
-        })
-
+    enriched = await _enrich_vendors(vendors, db)
     return {"data": enriched, "error": None}

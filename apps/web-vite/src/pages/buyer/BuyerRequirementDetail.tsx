@@ -119,8 +119,13 @@ export default function BuyerRequirementDetail() {
                   <div className="flex items-center gap-3">
                     <StarRating rating={prop.vendor_rating || 0} totalReviews={prop.vendor_total_reviews || 0} />
                     {(prop.vendor_trust_score > 0) && (
-                      <span className="inline-flex items-center gap-1 text-xs text-indigo-600 font-medium">
-                        <Shield className="w-3 h-3" />{prop.vendor_trust_score}
+                      <span className="inline-flex items-center gap-1 text-xs text-indigo-600 font-medium" title="Platform Trust Score">
+                        <Shield className="w-3 h-3" />Trust: {prop.vendor_trust_score}
+                      </span>
+                    )}
+                    {(prop.vendor_verification_score > 0) && (
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-medium" title="Moderator Certification Verification Score">
+                        Cert: {prop.vendor_verification_score}
                       </span>
                     )}
                   </div>

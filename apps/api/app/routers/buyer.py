@@ -8,11 +8,32 @@ import math
 
 from app.database import get_db
 from app.auth.dependencies import require_buyer, get_current_session
-from app.models.models import User, Deal, AuditLog, AliasDirectory
+from app.models.models import User, Deal, AuditLog, AliasDirectory, Certification
 from app.mongodb.client import get_collection
 from app.schemas.buyer import RequirementSchema
 
 router = APIRouter(prefix="/api/buyer", tags=["buyer"])
+
+
+async def _get_vendor_verification_scores(vendor_aliases: list[str], db: AsyncSession) -> dict[str, float | int]:
+    """Compute average approved certification verification_score per vendor alias."""
+    if not vendor_aliases:
+        return {}
+    res = await db.execute(
+        select(Certification.vendor_alias, Certification.verification_score).where(
+            Certification.vendor_alias.in_(vendor_aliases),
+            Certification.verified == True,
+            Certification.review_status == "APPROVED",
+        )
+    )
+    buckets: dict[str, list[int]] = {}
+    for v_alias, v_score in res.all():
+        buckets.setdefault(v_alias, []).append(v_score or 0)
+    return {
+        v_alias: round(sum(scores) / len(scores), 1)
+        for v_alias, scores in buckets.items()
+        if scores
+    }
 
 
 # ─── GET /api/buyer/dashboard/stats ───────────────────────────────────
@@ -176,7 +197,7 @@ async def get_requirement_detail(
     # Convert proposal ObjectId to string, extract vendor aliases
     vendor_aliases = list(set(p["vendor_alias"] for p in proposals))
 
-    # Fetch ratings / trust scores from database
+    # Fetch ratings / trust scores / verification scores from database
     ratings_map = {}
     if vendor_aliases:
         res = await db.execute(
@@ -189,6 +210,7 @@ async def get_requirement_detail(
                 "total_vendor_reviews": d.total_vendor_reviews or 0,
                 "trust_score": d.trust_score or 0,
             }
+    verif_map = await _get_vendor_verification_scores(vendor_aliases, db)
 
     enriched_proposals = []
     for p in proposals:
@@ -202,6 +224,7 @@ async def get_requirement_detail(
             "vendor_rating": ratings_map.get(v_alias, {}).get("rating_as_vendor", 0),
             "vendor_total_reviews": ratings_map.get(v_alias, {}).get("total_vendor_reviews", 0),
             "vendor_trust_score": ratings_map.get(v_alias, {}).get("trust_score", 0),
+            "vendor_verification_score": verif_map.get(v_alias, 0),
         })
 
     # Format requirement document
@@ -350,13 +373,14 @@ async def get_requirement_proposals(
     if not proposals:
         return {"data": [], "error": None}
 
-    # Enrich with trust score from Prisma (alias_directory)
+    # Enrich with trust score & verification score from Postgres
     aliases = list(set(p["vendor_alias"] for p in proposals))
     res = await db.execute(
         select(AliasDirectory).where(AliasDirectory.alias.in_(aliases))
     )
     directories = res.scalars().all()
     trust_map = {d.alias: d.trust_score for d in directories}
+    verif_map = await _get_vendor_verification_scores(aliases, db)
 
     enriched = []
     for p in proposals:
@@ -367,6 +391,7 @@ async def get_requirement_proposals(
         enriched.append({
             **p,
             "trust_score": trust_map.get(p["vendor_alias"], 0),
+            "verification_score": verif_map.get(p["vendor_alias"], 0),
         })
 
     return {"data": enriched, "error": None}
