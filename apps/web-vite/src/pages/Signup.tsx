@@ -80,10 +80,10 @@ export default function Signup() {
       const prefix = selectedRole === "vendor" ? "Vendor" : "Buyer";
       const checkAlias = `${prefix}-${aliasCustomPart}`;
       try {
-        const res = await api.get<any>(
+        const res: any = await api.get(
           `/api/cmp/alias/check?alias=${encodeURIComponent(checkAlias)}`
         );
-        const { available, reason } = res.data;
+        const { available, reason } = res;
         if (reason === "forbidden") {
           setAliasStatus("forbidden");
         } else if (available) {
@@ -234,7 +234,7 @@ export default function Signup() {
               >
                 {resending ? "Resending..." : "Resend verification email"}
               </button>
-              
+
               <Link
                 to="/login"
                 className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm hover:opacity-90 transition-opacity shadow-md mt-2"
@@ -266,11 +266,10 @@ export default function Signup() {
                   <button
                     type="button"
                     onClick={() => setSelectedRole("buyer")}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
-                      selectedRole === "buyer"
-                        ? "border-indigo-500 bg-indigo-50/50"
-                        : "border-slate-200 hover:border-indigo-400 text-left transition-all bg-white"
-                    }`}
+                    className={`p-4 rounded-xl border-2 text-left transition-all ${selectedRole === "buyer"
+                      ? "border-indigo-500 bg-indigo-50/50"
+                      : "border-slate-200 hover:border-indigo-400 text-left transition-all bg-white"
+                      }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <Shield className={`w-4.5 h-4.5 ${selectedRole === "buyer" ? "text-indigo-600" : "text-slate-400"}`} />
@@ -281,11 +280,10 @@ export default function Signup() {
                   <button
                     type="button"
                     onClick={() => setSelectedRole("vendor")}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
-                      selectedRole === "vendor"
-                        ? "border-indigo-500 bg-indigo-50/50"
-                        : "border-slate-200 hover:border-indigo-400 text-left transition-all bg-white"
-                    }`}
+                    className={`p-4 rounded-xl border-2 text-left transition-all ${selectedRole === "vendor"
+                      ? "border-indigo-500 bg-indigo-50/50"
+                      : "border-slate-200 hover:border-indigo-400 text-left transition-all bg-white"
+                      }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <Shield className={`w-4.5 h-4.5 ${selectedRole === "vendor" ? "text-indigo-600" : "text-slate-400"}`} />

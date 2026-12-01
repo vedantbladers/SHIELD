@@ -8,7 +8,8 @@ interface AuditEntry {
   action_type: string
   deal_id: string | null
   target_alias: string | null
-  metadata: Record<string, unknown> | null
+  meta?: Record<string, unknown> | null
+  metadata?: Record<string, unknown> | null
   created_at: string
   actor: {
     alias: string
@@ -39,13 +40,11 @@ export default function ModeratorAuditLogPage() {
   const [page, setPage] = useState(1)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  const { data: responseData, isLoading } = useModeratorAuditLog({
+  const { data, isLoading } = useModeratorAuditLog({
     page,
     action_type: actionType,
     actor_alias: actorAlias,
-  })
-
-  const data = responseData?.data as AuditResponse | undefined
+  }) as { data: AuditResponse | undefined; isLoading: boolean }
 
   const handleActorSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -76,18 +75,18 @@ export default function ModeratorAuditLogPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <ScrollText className="w-7 h-7 text-amber-400" />
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <ScrollText className="w-7 h-7 text-amber-500" />
           Audit Log
         </h1>
-        <p className="text-slate-400 mt-1">Complete platform activity trail</p>
+        <p className="text-slate-500 mt-1">Complete platform activity trail</p>
       </div>
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
         {/* Action type filter */}
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-500" />
+          <Filter className="w-4 h-4 text-slate-400" />
           <div className="flex bg-white border border-slate-200 rounded-lg p-1">
             {actionTypes.map(t => (
               <button
@@ -95,8 +94,8 @@ export default function ModeratorAuditLogPage() {
                 onClick={() => { setActionType(t.value); setPage(1) }}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
                   actionType === t.value
-                    ? 'bg-amber-500/20 text-amber-400'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {t.label}
@@ -108,13 +107,13 @@ export default function ModeratorAuditLogPage() {
         {/* Actor search */}
         <form onSubmit={handleActorSearch} className="flex-1 max-w-xs">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               value={actorInput}
               onChange={e => setActorInput(e.target.value)}
               placeholder="Filter by actor alias..."
-              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500/50"
+              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
             />
           </div>
         </form>
@@ -161,8 +160,8 @@ export default function ModeratorAuditLogPage() {
                   </span>
 
                   {/* Actor */}
-                  <span className="text-sm text-slate-300">
-                    by <span className={`font-mono font-medium ${entry.actor ? roleColor(entry.actor.role) : 'text-slate-400'}`}>
+                  <span className="text-sm text-slate-600">
+                    by <span className={`font-mono font-medium ${entry.actor ? roleColor(entry.actor.role) : 'text-slate-500'}`}>
                       {entry.actor_alias}
                     </span>
                   </span>
@@ -170,22 +169,22 @@ export default function ModeratorAuditLogPage() {
                   {/* Target */}
                   {entry.target_alias && (
                     <span className="text-xs text-slate-500">
-                      → <span className="font-mono text-slate-300">{entry.target_alias}</span>
+                      → <span className="font-mono text-slate-700">{entry.target_alias}</span>
                     </span>
                   )}
 
                   {entry.deal_id && (
                     <span className="text-xs text-slate-500">
-                      Deal: <span className="font-mono text-slate-400">{entry.deal_id.slice(0, 8)}...</span>
+                      Deal: <span className="font-mono text-slate-600">{entry.deal_id.slice(0, 8)}...</span>
                     </span>
                   )}
                 </button>
 
                 {/* Expanded metadata */}
-                {expandedId === entry.id && entry.metadata && (
+                {expandedId === entry.id && (entry.meta || entry.metadata) && (
                   <div className="px-5 pb-4">
-                    <pre className="text-xs text-slate-400 bg-white rounded-lg p-3 overflow-x-auto font-mono">
-                      {JSON.stringify(entry.metadata, null, 2)}
+                    <pre className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 overflow-x-auto font-mono">
+                      {JSON.stringify(entry.meta || entry.metadata, null, 2)}
                     </pre>
                   </div>
                 )}

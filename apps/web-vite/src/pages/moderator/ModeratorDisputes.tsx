@@ -18,11 +18,12 @@ interface Dispute {
   buyer_alias: string
   vendor_alias: string | null
   status: string
-  amount: number | null
-  title: string | null
+  agreed_price?: number | null
+  amount?: number | null
+  title?: string | null
   created_at: string
   updated_at: string
-  buyer: { alias: string; trust_score: number }
+  buyer: { alias: string; trust_score: number } | null
   vendor: { alias: string; trust_score: number } | null
   deal_events: DealEvent[]
 }
@@ -47,13 +48,12 @@ export default function ModeratorDisputesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
-  const { data: responseData, isLoading } = useModeratorDisputes({
+  const { data, isLoading } = useModeratorDisputes({
     status: statusFilter,
     page,
     limit: 20,
-  })
+  }) as { data: DisputesResponse | undefined; isLoading: boolean }
 
-  const data = responseData?.data as DisputesResponse | undefined
   const resolveMutation = useResolveDispute()
 
   const handleResolve = async (dealId: string) => {
@@ -99,11 +99,11 @@ export default function ModeratorDisputesPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Scale className="w-7 h-7 text-amber-400" />
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <Scale className="w-7 h-7 text-amber-500" />
           Dispute Resolution
         </h1>
-        <p className="text-slate-400 mt-1">Review and resolve disputed deals</p>
+        <p className="text-slate-500 mt-1">Review and resolve disputed deals</p>
       </div>
 
       {/* Feedback */}
@@ -161,23 +161,23 @@ export default function ModeratorDisputesPage() {
                   dispute.status === 'DISPUTED' ? 'bg-red-400 animate-pulse' : 'bg-emerald-400'
                 }`} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-slate-900 truncate">
                     {dispute.title || `Deal ${dispute.id.slice(0, 8)}...`}
                   </p>
                   <div className="flex items-center gap-4 mt-1">
-                    <span className="text-xs text-slate-400">
-                      Buyer: <span className="text-cyan-400 font-mono">{dispute.buyer.alias}</span>
-                      <span className={`ml-1 ${trustColor(dispute.buyer.trust_score)}`}>({dispute.buyer.trust_score})</span>
+                    <span className="text-xs text-slate-500">
+                      Buyer: <span className="text-indigo-600 font-mono">{dispute.buyer?.alias || dispute.buyer_alias}</span>
+                      <span className={`ml-1 ${trustColor(dispute.buyer?.trust_score ?? 0)}`}>({dispute.buyer?.trust_score ?? 0})</span>
                     </span>
                     {dispute.vendor && (
-                      <span className="text-xs text-slate-400">
-                        Vendor: <span className="text-purple-400 font-mono">{dispute.vendor.alias}</span>
+                      <span className="text-xs text-slate-500">
+                        Vendor: <span className="text-purple-600 font-mono">{dispute.vendor.alias}</span>
                         <span className={`ml-1 ${trustColor(dispute.vendor.trust_score)}`}>({dispute.vendor.trust_score})</span>
                       </span>
                     )}
-                    {dispute.amount && (
-                      <span className="text-xs text-slate-400">
-                        Amount: <span className="text-white font-medium">${dispute.amount}</span>
+                    {(dispute.agreed_price ?? dispute.amount) != null && (
+                      <span className="text-xs text-slate-500">
+                        Amount: <span className="text-slate-900 font-medium">${dispute.agreed_price ?? dispute.amount}</span>
                       </span>
                     )}
                   </div>

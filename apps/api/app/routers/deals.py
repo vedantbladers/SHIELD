@@ -10,7 +10,11 @@ from app.auth.dependencies import get_current_session, require_buyer_or_vendor, 
 from app.models.models import User, Deal, DealEvent, Message, ChatKey, Notification, AuditLog, Review, TrustEvent, AliasDirectory
 from app.mongodb.client import get_collection
 from app.schemas.deals import DealTransitionSchema, DealPriceSchema, DealReviewSchema, DealEventCreateSchema
-from app.utils.trust_engine import compute_trust_score, recompute_vendor_rating, recompute_buyer_rating
+from app.utils.trust_engine import (
+    compute_trust_score_bg,
+    recompute_vendor_rating_bg,
+    recompute_buyer_rating_bg,
+)
 from app.email.mailer import send_email
 from app.email.templates import build_proposal_accepted_email, build_deal_status_change_email
 from app.config import settings
@@ -299,7 +303,7 @@ async def create_deal_from_proposal(
 
 # ─── POST /api/deals/{id}/transition ──────────────────────────────────
 TRANSITIONS = {
-    "POSTED": [{"to": "MATCHED", "allowedRoles": ["admin"]}],
+    "POSTED": [{"to": "MATCHED", "allowedRoles": ["moderator"]}],
     "MATCHED": [{"to": "NEGOTIATING", "allowedRoles": ["buyer"]}],
     "NEGOTIATING": [
         {"to": "CONTRACTED", "allowedRoles": ["buyer", "vendor"]},
@@ -312,8 +316,8 @@ TRANSITIONS = {
         {"to": "DISPUTED", "allowedRoles": ["buyer"]},
     ],
     "DISPUTED": [
-        {"to": "CLOSED", "allowedRoles": ["admin"]},
-        {"to": "IN_PROGRESS", "allowedRoles": ["admin"]},
+        {"to": "CLOSED", "allowedRoles": ["moderator"]},
+        {"to": "IN_PROGRESS", "allowedRoles": ["moderator"]},
     ],
 }
 
@@ -441,7 +445,7 @@ async def transition_deal(
             deal_id=deal_id,
         ))
         await db.commit()
-        background_tasks.add_task(compute_trust_score, deal.vendor_alias, db)
+        background_tasks.add_task(compute_trust_score_bg, deal.vendor_alias)
 
     elif target_status == "CANCELLED" and deal.vendor_alias:
         db.add(TrustEvent(
@@ -451,7 +455,7 @@ async def transition_deal(
             deal_id=deal_id,
         ))
         await db.commit()
-        background_tasks.add_task(compute_trust_score, deal.vendor_alias, db)
+        background_tasks.add_task(compute_trust_score_bg, deal.vendor_alias)
 
     return {"data": {"deal_id": deal_id, "newStatus": target_status}, "error": None}
 
@@ -569,7 +573,7 @@ async def close_deal(
 
     # Recompute trust score in background
     if deal.vendor_alias:
-        background_tasks.add_task(compute_trust_score, deal.vendor_alias, db)
+        background_tasks.add_task(compute_trust_score_bg, deal.vendor_alias)
 
     # Send email in background
     if deal.vendor_alias:
@@ -848,11 +852,11 @@ async def submit_deal_review(
 
     # Recompute average rating and trust score in background
     if reviewer_role == "buyer":
-        background_tasks.add_task(recompute_vendor_rating, reviewee_alias, db)
+        background_tasks.add_task(recompute_vendor_rating_bg, reviewee_alias)
     else:
-        background_tasks.add_task(recompute_buyer_rating, reviewee_alias, db)
+        background_tasks.add_task(recompute_buyer_rating_bg, reviewee_alias)
 
-    background_tasks.add_task(compute_trust_score, reviewee_alias, db)
+    background_tasks.add_task(compute_trust_score_bg, reviewee_alias)
 
     return {"data": {"id": review.id, "rating": data.rating}, "error": None}
 
@@ -998,7 +1002,7 @@ async def consent_identity_reveal(
 
         # Recompute trust score in background
         if deal.vendor_alias:
-            background_tasks.add_task(compute_trust_score, deal.vendor_alias, db)
+            background_tasks.add_task(compute_trust_score_bg, deal.vendor_alias)
 
         revealed = True
 
@@ -1009,3 +1013,38 @@ async def consent_identity_reveal(
         },
         "error": None,
     }
+
+
+# ─── POST /api/deals/{id}/chat-key ────────────────────────────────────
+@router.post("/{deal_id}/chat-key")
+async def register_chat_key(
+    deal_id: str,
+    body: dict,
+    session: dict = Depends(require_buyer_or_vendor),
+    db: AsyncSession = Depends(get_db),
+):
+    alias = session["alias"]
+    public_key = body.get("public_key")
+    if not public_key or not isinstance(public_key, str):
+        raise HTTPException(status_code=400, detail="public_key is required")
+
+    res = await db.execute(select(Deal).where(Deal.id == deal_id))
+    deal = res.scalar_one_or_none()
+    if not deal:
+        raise HTTPException(status_code=404, detail="Deal not found")
+    if deal.buyer_alias != alias and deal.vendor_alias != alias:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    key_res = await db.execute(
+        select(ChatKey).where(ChatKey.deal_id == deal_id, ChatKey.alias == alias)
+    )
+    existing = key_res.scalar_one_or_none()
+    if existing:
+        existing.public_key = public_key
+    else:
+        db.add(ChatKey(deal_id=deal_id, alias=alias, public_key=public_key))
+    await db.commit()
+
+    keys_res = await db.execute(select(ChatKey).where(ChatKey.deal_id == deal_id))
+    keys = [{"alias": k.alias, "public_key": k.public_key} for k in keys_res.scalars().all()]
+    return {"data": {"chat_keys": keys}, "error": None}

@@ -14,7 +14,7 @@ interface User {
   total_vendor_reviews: number
   total_buyer_reviews: number
   created_at: string
-  _count: { certifications: number }
+  cert_count: number
 }
 
 interface UsersResponse {
@@ -39,16 +39,15 @@ export default function ModeratorUsersPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
-  const { data: responseData, isLoading } = useModeratorUsers({
+  const { data, isLoading } = useModeratorUsers({
     role: roleFilter,
     search,
     page,
     sort,
     order,
     limit: 20,
-  })
+  }) as { data: UsersResponse | undefined; isLoading: boolean }
 
-  const data = responseData?.data as UsersResponse | undefined
   const adjustTrustMutation = useAdjustTrust()
 
   const handleSearch = (e: React.FormEvent) => {
@@ -76,7 +75,7 @@ export default function ModeratorUsersPage() {
         alias: adjustUser.alias,
         body: { adjustment, reason: reason.trim() },
       })
-      setFeedback({ type: 'success', msg: `Trust score adjusted to ${result.data.new_trust_score}` })
+      setFeedback({ type: 'success', msg: `Trust score adjusted to ${result.new_trust_score}` })
       setAdjustUser(null)
       setAdjustment(0)
       setReason('')
@@ -103,18 +102,17 @@ export default function ModeratorUsersPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Users className="w-7 h-7 text-amber-400" />
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <Users className="w-7 h-7 text-amber-500" />
           User Management
         </h1>
-        <p className="text-slate-400 mt-1">View platform users and manage trust scores</p>
+        <p className="text-slate-500 mt-1">View platform users and manage trust scores</p>
       </div>
 
       {/* Feedback toast */}
       {feedback && (
-        <div className={`px-4 py-3 rounded-lg text-sm font-medium ${
-          feedback.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/10 text-red-400 border border-red-500/30'
-        }`}>
+        <div className={`px-4 py-3 rounded-lg text-sm font-medium ${feedback.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/10 text-red-400 border border-red-500/30'
+          }`}>
           {feedback.msg}
         </div>
       )}
@@ -127,11 +125,10 @@ export default function ModeratorUsersPage() {
             <button
               key={tab.value}
               onClick={() => { setRoleFilter(tab.value); setPage(1) }}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
-                roleFilter === tab.value
-                  ? 'bg-amber-500/20 text-amber-400'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${roleFilter === tab.value
+                ? 'bg-amber-500/20 text-amber-400'
+                : 'text-slate-400 hover:text-white'
+                }`}
             >
               {tab.label}
             </button>
@@ -208,15 +205,14 @@ export default function ModeratorUsersPage() {
                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-600 to-slate-700 flex items-center justify-center text-white text-xs font-bold">
                           {user.alias.slice(0, 2).toUpperCase()}
                         </div>
-                        <span className="font-mono text-sm text-white">{user.alias}</span>
+                        <span className="font-mono text-sm text-slate-900">{user.alias}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                        user.role === 'vendor' ? 'bg-purple-500/20 text-purple-400'
-                        : user.role === 'buyer' ? 'bg-cyan-500/20 text-cyan-400'
-                        : 'bg-slate-500/20 text-slate-400'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${user.role === 'vendor' ? 'bg-purple-100 text-purple-700'
+                        : user.role === 'buyer' ? 'bg-cyan-100 text-cyan-700'
+                          : 'bg-slate-100 text-slate-600'
+                        }`}>
                         {user.role}
                       </span>
                     </td>
@@ -225,8 +221,8 @@ export default function ModeratorUsersPage() {
                         {user.trust_score}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">
-                      {user._count.certifications}
+                    <td className="px-4 py-3 text-slate-700">
+                      {user.cert_count ?? 0}
                     </td>
                     <td className="px-4 py-3 text-slate-400 text-xs">
                       {new Date(user.created_at).toLocaleDateString()}
@@ -274,19 +270,19 @@ export default function ModeratorUsersPage() {
 
       {/* Trust Adjustment Modal */}
       {adjustUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
-            <h3 className="text-lg font-semibold text-white mb-1">Adjust Trust Score</h3>
-            <p className="text-sm text-slate-400 mb-5">
-              Adjusting trust for <span className="text-amber-400 font-mono">{adjustUser.alias}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
+            <h3 className="text-lg font-semibold text-slate-900 mb-1">Adjust Trust Score</h3>
+            <p className="text-sm text-slate-500 mb-5">
+              Adjusting trust for <span className="text-amber-600 font-mono">{adjustUser.alias}</span>
               <span className="ml-2">Current: <span className={`font-bold ${trustColor(adjustUser.trust_score)}`}>{adjustUser.trust_score}</span></span>
             </p>
 
             <div className="space-y-4">
               {/* Adjustment slider */}
               <div>
-                <label className="text-xs text-slate-400 font-medium mb-2 block">
-                  Adjustment: <span className={`text-lg font-bold ${adjustment > 0 ? 'text-emerald-400' : adjustment < 0 ? 'text-red-400' : 'text-slate-300'}`}>
+                <label className="text-xs text-slate-600 font-medium mb-2 block">
+                  Adjustment: <span className={`text-lg font-bold ${adjustment > 0 ? 'text-emerald-600' : adjustment < 0 ? 'text-red-600' : 'text-slate-600'}`}>
                     {adjustment > 0 ? '+' : ''}{adjustment}
                   </span>
                 </label>

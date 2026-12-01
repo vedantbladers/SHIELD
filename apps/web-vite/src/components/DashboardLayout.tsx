@@ -3,9 +3,10 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import {
   LayoutDashboard, FileText, Users, MessageSquare,
-  Shield, Star, LogOut, Menu, Bell,
+  Shield, Star, LogOut, Menu,
   Briefcase, Award, ChevronRight, Search
 } from 'lucide-react'
+import NotificationBell from '@/components/NotificationBell'
 
 export default function DashboardLayout({
   children
@@ -254,15 +255,7 @@ export default function DashboardLayout({
 
             {/* Right: notification bell */}
             <div className="flex items-center gap-2 ml-auto">
-              <button className="relative p-2 rounded-xl
-                                 hover:bg-slate-100 text-slate-500
-                                 hover:text-slate-700
-                                 transition-colors">
-                <Bell size={19} />
-                {/* Unread dot — wire to your notification count */}
-                <span className="absolute top-1.5 right-1.5
-                                 w-2 h-2 bg-red-500 rounded-full" />
-              </button>
+              <NotificationBell />
 
               {/* Desktop alias chip */}
               <div className="hidden lg:flex items-center gap-2

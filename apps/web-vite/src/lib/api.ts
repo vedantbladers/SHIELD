@@ -1,7 +1,8 @@
 import axios from "axios";
 
 // Setup API client targeting FastAPI backend with cookie credentials enabled.
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+// Empty baseURL routes through Vite dev proxy (/api -> :8000) so cookies stay same-origin.
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 export const api = axios.create({
   baseURL: API_URL,

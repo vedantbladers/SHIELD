@@ -2,25 +2,23 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
+from app.database import AsyncSessionLocal
 from app.models.models import User, AliasDirectory, TrustEvent, Review
 
 
 async def compute_trust_score(alias: str, db: AsyncSession) -> float:
     """Recomputes trust score from trust_events for a given alias."""
-    # Sum all score_delta for this alias
     result = await db.execute(
         select(func.sum(TrustEvent.score_delta)).where(TrustEvent.alias == alias)
     )
     score_sum = result.scalar() or 0.0
     new_score = max(0.0, min(100.0, float(score_sum)))
 
-    # Update User
     res_user = await db.execute(select(User).where(User.alias == alias))
     user = res_user.scalar_one_or_none()
     if user:
         user.trust_score = new_score
 
-    # Update AliasDirectory
     res_ad = await db.execute(select(AliasDirectory).where(AliasDirectory.alias == alias))
     ad = res_ad.scalar_one_or_none()
     if ad:
@@ -35,7 +33,7 @@ async def recompute_vendor_rating(alias: str, db: AsyncSession) -> None:
     result = await db.execute(
         select(Review.rating).where(
             Review.reviewee_alias == alias,
-            Review.reviewer_role == "buyer"
+            Review.reviewer_role == "buyer",
         )
     )
     ratings = result.scalars().all()
@@ -45,14 +43,12 @@ async def recompute_vendor_rating(alias: str, db: AsyncSession) -> None:
     avg = sum(ratings) / len(ratings)
     rounded_avg = round(avg, 1)
 
-    # Update User
     res_user = await db.execute(select(User).where(User.alias == alias))
     user = res_user.scalar_one_or_none()
     if user:
         user.rating_as_vendor = rounded_avg
         user.total_vendor_reviews = len(ratings)
 
-    # Update AliasDirectory
     res_ad = await db.execute(select(AliasDirectory).where(AliasDirectory.alias == alias))
     ad = res_ad.scalar_one_or_none()
     if ad:
@@ -67,7 +63,7 @@ async def recompute_buyer_rating(alias: str, db: AsyncSession) -> None:
     result = await db.execute(
         select(Review.rating).where(
             Review.reviewee_alias == alias,
-            Review.reviewer_role == "vendor"
+            Review.reviewer_role == "vendor",
         )
     )
     ratings = result.scalars().all()
@@ -77,14 +73,12 @@ async def recompute_buyer_rating(alias: str, db: AsyncSession) -> None:
     avg = sum(ratings) / len(ratings)
     rounded_avg = round(avg, 1)
 
-    # Update User
     res_user = await db.execute(select(User).where(User.alias == alias))
     user = res_user.scalar_one_or_none()
     if user:
         user.rating_as_buyer = rounded_avg
         user.total_buyer_reviews = len(ratings)
 
-    # Update AliasDirectory
     res_ad = await db.execute(select(AliasDirectory).where(AliasDirectory.alias == alias))
     ad = res_ad.scalar_one_or_none()
     if ad:
@@ -92,3 +86,21 @@ async def recompute_buyer_rating(alias: str, db: AsyncSession) -> None:
         ad.total_buyer_reviews = len(ratings)
 
     await db.commit()
+
+
+async def compute_trust_score_bg(alias: str) -> None:
+    """Background-safe wrapper that creates its own database session."""
+    async with AsyncSessionLocal() as db:
+        await compute_trust_score(alias, db)
+
+
+async def recompute_vendor_rating_bg(alias: str) -> None:
+    """Background-safe wrapper that creates its own database session."""
+    async with AsyncSessionLocal() as db:
+        await recompute_vendor_rating(alias, db)
+
+
+async def recompute_buyer_rating_bg(alias: str) -> None:
+    """Background-safe wrapper that creates its own database session."""
+    async with AsyncSessionLocal() as db:
+        await recompute_buyer_rating(alias, db)

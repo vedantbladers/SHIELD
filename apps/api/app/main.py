@@ -1,14 +1,16 @@
 """
 SHIELD Platform — FastAPI Backend Entry Point
 """
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, text
 
 from app.config import settings
-from app.database import get_db
-from app.models.models import User
+from app.database import get_db, engine, Base, AsyncSessionLocal
+from app.models.models import User, AliasDirectory
+from app.auth.password import hash_password
 from app.routers import auth as auth_router
 from app.routers import buyer as buyer_router
 from app.routers import vendor as vendor_router
@@ -20,10 +22,45 @@ from app.routers import marketplace as marketplace_router
 from app.routers import files as files_router
 from app.routers import matching as matching_router
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Ensure database schema exists and seed default moderator if absent
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(User).where(User.email == settings.moderator_email))
+        mod = res.scalar_one_or_none()
+        if not mod:
+            mod_alias = "Moderator-SHIELD"
+            mod_user = User(
+                email=settings.moderator_email,
+                password_hash=hash_password(settings.moderator_password),
+                alias=mod_alias,
+                role="moderator",
+                email_verified=True,
+                onboarding_complete=True,
+                trust_score=100.0,
+            )
+            db.add(mod_user)
+            ad_res = await db.execute(select(AliasDirectory).where(AliasDirectory.alias == mod_alias))
+            if not ad_res.scalar_one_or_none():
+                db.add(AliasDirectory(
+                    alias=mod_alias,
+                    role="moderator",
+                    trust_score=100.0,
+                    cert_badges=[],
+                    skills=[],
+                ))
+            await db.commit()
+    yield
+
+
 app = FastAPI(
     title="SHIELD API",
     description="Anonymous Cybersecurity Marketplace API",
     version="2.0.0",
+    lifespan=lifespan,
 )
 
 # CORS — allow Vite frontend

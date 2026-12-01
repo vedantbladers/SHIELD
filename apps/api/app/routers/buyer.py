@@ -2,7 +2,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from bson.objectid import ObjectId
 import math
 
@@ -31,31 +31,19 @@ async def get_buyer_stats(
     proposals_received = await prop_col.count_documents({"buyer_alias": alias, "status": "pending"})
 
     # 2. PostgreSQL queries
-    active_deals = await db.scalar(
-        select(Deal)
-        .where(
-            Deal.buyer_alias == alias,
-            Deal.status.in_(["CONTRACTED", "IN_PROGRESS", "REVIEW"])
-        )
-        .with_only_columns(Deal.id)
-        .order_by(None)
-        .select_from(Deal)
-        .correlate(None)
-    )
-    # Let's count them properly
     active_deals_count = (await db.execute(
-        select(Deal).where(
+        select(func.count(Deal.id)).where(
             Deal.buyer_alias == alias,
             Deal.status.in_(["CONTRACTED", "IN_PROGRESS", "REVIEW"])
         )
-    )).scalars().all()
-    
-    completed_deals = (await db.execute(
-        select(Deal).where(
+    )).scalar() or 0
+
+    completed_deals_count = (await db.execute(
+        select(func.count(Deal.id)).where(
             Deal.buyer_alias == alias,
             Deal.status == "CLOSED"
         )
-    )).scalars().all()
+    )).scalar() or 0
 
     audit_logs_res = await db.execute(
         select(AuditLog)
@@ -83,8 +71,8 @@ async def get_buyer_stats(
         "data": {
             "active_requirements": active_reqs,
             "proposals_received": proposals_received,
-            "active_deals": len(active_deals_count),
-            "completed_deals": len(completed_deals),
+            "active_deals": active_deals_count,
+            "completed_deals": completed_deals_count,
             "recent_activity": activity_data,
         },
         "error": None,
@@ -382,3 +370,33 @@ async def get_requirement_proposals(
         })
 
     return {"data": enriched, "error": None}
+
+
+# ─── POST /api/buyer/proposals/{proposal_id}/reject ───────────────────
+@router.post("/proposals/{proposal_id}/reject")
+async def reject_proposal(
+    proposal_id: str,
+    session: dict = Depends(require_buyer),
+):
+    alias = session["alias"]
+
+    if not ObjectId.is_valid(proposal_id):
+        raise HTTPException(status_code=400, detail="Invalid proposal ID")
+
+    prop_col = await get_collection("proposals")
+    proposal = await prop_col.find_one({"_id": ObjectId(proposal_id)})
+    if not proposal:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+
+    if proposal.get("buyer_alias") != alias:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    if proposal.get("status") != "pending":
+        raise HTTPException(status_code=400, detail="Proposal is not pending")
+
+    await prop_col.update_one(
+        {"_id": ObjectId(proposal_id)},
+        {"$set": {"status": "rejected", "updated_at": datetime.utcnow()}},
+    )
+
+    return {"data": {"id": proposal_id, "status": "rejected"}, "error": None}

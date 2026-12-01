@@ -1,7 +1,11 @@
 # Python virtual environment
 venv/
+.venv/
 env/
 ENV/
+
+# Local Mongo fallback store
+.local_mongo.json
 
 # Environment secrets
 .env

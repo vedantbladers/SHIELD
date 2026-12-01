@@ -14,7 +14,7 @@ from app.auth.dependencies import require_vendor, get_current_session
 from app.models.models import User, Deal, Certification, TrustEvent, Notification, Review, AuditLog, AliasDirectory
 from app.mongodb.client import get_collection
 from app.schemas.vendor import ProposalSchema, VendorProfileSchema
-from app.utils.trust_engine import compute_trust_score
+from app.utils.trust_engine import compute_trust_score, compute_trust_score_bg
 from app.email.mailer import send_email
 from app.email.templates import build_new_proposal_email
 from app.config import settings
@@ -302,7 +302,7 @@ async def submit_proposal(
         )
 
     # Recompute trust score in background
-    background_tasks.add_task(compute_trust_score, alias, db)
+    background_tasks.add_task(compute_trust_score_bg, alias)
 
     return {"data": {"id": doc_id}, "error": None}
 
@@ -451,14 +451,18 @@ async def upload_certification(
             raise HTTPException(status_code=400, detail="File size exceeds 5MB limit")
 
         # Validate file type
-        ext = os.path.splitext(file.filename)[1].lower()
-        allowed = ['.pdf', '.jpg', '.jpeg', '.png']
+        ext = os.path.splitext(file.filename or "")[1].lower()
+        allowed = ['.pdf', '.jpg', '.jpeg', '.png', '.webp']
         if ext not in allowed:
-            raise HTTPException(status_code=400, detail="Only PDF, JPG, and PNG allowed")
+            raise HTTPException(status_code=400, detail="Only PDF, JPG, PNG, and WEBP allowed")
 
-        # Save file to disk
+        # Save file to disk inside app/uploads/certifications
         filename = f"{uuid.uuid4()}{ext}"
-        upload_dir = os.path.join(os.getcwd(), 'uploads', 'certifications')
+        upload_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "uploads",
+            "certifications",
+        )
         os.makedirs(upload_dir, exist_ok=True)
         file_path = os.path.join(upload_dir, filename)
 
@@ -484,7 +488,7 @@ async def upload_certification(
     db.add(AuditLog(
         action_type="certification_uploaded",
         actor_alias=alias,
-        metadata={"cert_name": name, "cert_type": c_type}
+        meta={"cert_name": name, "cert_type": c_type}
     ))
 
     # Notify vendor

@@ -9,7 +9,7 @@ export function useSocket() {
 
   useEffect(() => {
     if (!globalSocket) {
-      const socketUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+      const socketUrl = import.meta.env.VITE_API_URL || "/";
       globalSocket = io(socketUrl, {
         withCredentials: true,
         transports: ["websocket", "polling"],

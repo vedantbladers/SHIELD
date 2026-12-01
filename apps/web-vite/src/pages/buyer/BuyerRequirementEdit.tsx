@@ -84,7 +84,7 @@ export default function BuyerRequirementEdit() {
       await updateReq.mutateAsync(form)
       navigate(`/dashboard/buyer/requirements/${id}`)
     } catch (err: any) {
-      setErrors({ submit: err.message })
+      setErrors({ submit: typeof err === 'string' ? err : err?.message || 'Failed to update requirement' })
     }
   }
 
@@ -94,7 +94,7 @@ export default function BuyerRequirementEdit() {
       await deleteReq.mutateAsync(id)
       navigate('/dashboard/buyer/requirements')
     } catch (err: any) {
-      setErrors({ submit: err.message })
+      setErrors({ submit: typeof err === 'string' ? err : err?.message || 'Failed to delete requirement' })
     }
   }
 
@@ -118,9 +118,9 @@ export default function BuyerRequirementEdit() {
       </Link>
 
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Edit Requirement</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Edit Requirement</h1>
         <button onClick={handleDelete} disabled={deleteReq.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-500/30 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
+          className="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
           {deleteReq.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
           Delete Requirement
         </button>
@@ -129,21 +129,21 @@ export default function BuyerRequirementEdit() {
       <div className="space-y-6 bg-white border border-slate-200 rounded-xl p-6">
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Title *</label>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Title *</label>
           <input type="text" value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))}
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 outline-none"
+            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 outline-none"
             placeholder="e.g. Penetration Testing for SaaS Platform" maxLength={100} />
-          {errors.title && <p className="text-red-400 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {errors.title}</p>}
+          {errors.title && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {errors.title}</p>}
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Description *</label>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Description *</label>
           <textarea value={form.description} onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:border-cyan-500 outline-none min-h-[120px] resize-y"
+            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-slate-900 placeholder-slate-400 focus:border-indigo-500 outline-none min-h-[120px] resize-y"
             placeholder="Describe your security requirements in detail..." maxLength={2000} />
           <p className="text-xs text-slate-500 mt-1">{form.description.length}/2000</p>
-          {errors.description && <p className="text-red-400 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {errors.description}</p>}
+          {errors.description && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {errors.description}</p>}
         </div>
 
         {/* Service Types */}
@@ -248,9 +248,9 @@ export default function BuyerRequirementEdit() {
         </div>
 
         {/* Submit */}
-        {errors.submit && <p className="text-red-400 text-sm flex items-center gap-1"><AlertCircle className="w-4 h-4" /> {errors.submit}</p>}
+        {errors.submit && <p className="text-red-500 text-sm flex items-center gap-1"><AlertCircle className="w-4 h-4" /> {errors.submit}</p>}
         <button onClick={handleSave} disabled={updateReq.isPending}
-          className="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg hover:shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+          className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50">
           {updateReq.isPending ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />

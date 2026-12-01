@@ -13,14 +13,16 @@ async def serve_uploaded_file(
     file_path: str,
     session: dict = Depends(get_current_session),
 ):
-    # Base uploads directory is inside the apps/api folder
-    base_dir = os.path.abspath("app/uploads")
+    # Base uploads directory is inside the apps/api/app folder
+    base_dir = os.path.abspath(
+        os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads")
+    )
 
     # Construct complete path
     full_path = os.path.abspath(os.path.join(base_dir, file_path))
 
     # Path traversal check
-    if not full_path.startswith(base_dir):
+    if os.path.commonpath([base_dir, full_path]) != base_dir:
         raise HTTPException(status_code=403, detail="Forbidden")
 
     if not os.path.exists(full_path) or os.path.isdir(full_path):
@@ -33,6 +35,7 @@ async def serve_uploaded_file(
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
         ".png": "image/png",
+        ".webp": "image/webp",
     }
     media_type = mime_types.get(ext, "application/octet-stream")
 

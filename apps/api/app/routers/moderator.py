@@ -10,7 +10,7 @@ from app.database import get_db
 from app.auth.dependencies import require_moderator
 from app.models.models import User, Deal, Certification, TrustEvent, Notification, AuditLog, ModeratorAction, AliasDirectory, DealEvent
 from app.mongodb.client import get_collection
-from app.utils.trust_engine import compute_trust_score
+from app.utils.trust_engine import compute_trust_score, compute_trust_score_bg
 
 router = APIRouter(prefix="/api/moderator", tags=["moderator"])
 
@@ -541,7 +541,7 @@ async def resolve_dispute(
             meta={"resolution": resolution, "role": "buyer", "reason": reason}
         ))
         await db.commit()
-        background_tasks.add_task(compute_trust_score, deal.buyer_alias, db)
+        background_tasks.add_task(compute_trust_score_bg, deal.buyer_alias)
 
     if vendor_adj != 0 and deal.vendor_alias:
         db.add(TrustEvent(
@@ -552,7 +552,7 @@ async def resolve_dispute(
             meta={"resolution": resolution, "role": "vendor", "reason": reason}
         ))
         await db.commit()
-        background_tasks.add_task(compute_trust_score, deal.vendor_alias, db)
+        background_tasks.add_task(compute_trust_score_bg, deal.vendor_alias)
 
     # ModeratorAction
     db.add(ModeratorAction(
@@ -754,10 +754,11 @@ async def adjust_user_trust(
     ))
 
     # 4. Notification
+    adj_str = f"{adjustment:+.1f}" if adjustment != 0 else "0"
     notif = Notification(
         recipient_alias=alias,
         type="trust_adjusted",
-        content=f"Your trust score has been adjusted by {adjustment:+.1f if adjustment != 0 else 0}. Reason: {reason}",
+        content=f"Your trust score has been adjusted by {adj_str}. Reason: {reason}",
         ref_id=user.id
     )
     db.add(notif)

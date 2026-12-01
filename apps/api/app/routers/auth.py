@@ -107,6 +107,8 @@ async def signup(data: SignupRequest, db: AsyncSession = Depends(get_db)):
     await db.commit()
 
     # Send verification email (fire-and-forget)
+    if not settings.gmail_user or not settings.gmail_app_password:
+        print(f"[DEV VERIFY] {settings.app_url}/api/auth/verify?token={token}")
     try:
         html = build_verification_email(data.alias, token)
         send_email(data.email, "Verify your SHIELD account", html)

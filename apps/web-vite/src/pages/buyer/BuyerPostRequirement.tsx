@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useCreateRequirement } from '@/lib/hooks/use-api'
+import { useCreateRequirement, useRunMatching } from '@/lib/hooks/use-api'
 import { SERVICE_TYPES, COMPLIANCE_OPTIONS } from '@/lib/validations'
 import { ArrowLeft, Save, Send, AlertCircle } from 'lucide-react'
 
@@ -9,6 +9,7 @@ const DRAFT_KEY = 'shield_req_draft'
 export default function BuyerPostRequirement() {
   const navigate = useNavigate()
   const createReq = useCreateRequirement()
+  const runMatching = useRunMatching()
 
   const [form, setForm] = useState({
     title: '',
@@ -29,7 +30,7 @@ export default function BuyerPostRequirement() {
     try {
       const saved = localStorage.getItem(DRAFT_KEY)
       if (saved) setForm(JSON.parse(saved))
-    } catch {}
+    } catch { }
   }, [])
 
   // Auto-save draft every 5 seconds
@@ -70,9 +71,10 @@ export default function BuyerPostRequirement() {
     try {
       const result: any = await createReq.mutateAsync(form)
       localStorage.removeItem(DRAFT_KEY)
+      runMatching.mutate({ requirement_id: result.id })
       navigate(`/dashboard/buyer/requirements/${result.id}`)
     } catch (err: any) {
-      setErrors({ submit: err.message })
+      setErrors({ submit: typeof err === 'string' ? err : err?.message || 'Failed to create requirement' })
     }
   }
 
@@ -166,7 +168,7 @@ export default function BuyerPostRequirement() {
                 className={`px-4 py-2 rounded-lg text-sm capitalize transition-all ${form.urgency === u
                   ? u === 'critical' ? 'bg-red-50 text-red-600 border border-red-200'
                     : u === 'high' ? 'bg-amber-50 text-amber-600 border border-amber-200'
-                    : 'bg-indigo-50 text-indigo-600 border border-indigo-200'
+                      : 'bg-indigo-50 text-indigo-600 border border-indigo-200'
                   : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400'}`}>
                 {u}
               </button>

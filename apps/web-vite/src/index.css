@@ -4,6 +4,66 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef2ff;
+  --verified: #10b981;
+  --verified-soft: #ecfdf5;
+  --verified-foreground: #047857;
+  --accent: #f1f5f9;
+  --accent-foreground: #334155;
+  --warning: #f59e0b;
+}
+
+.gradient-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+}
+
+.gradient-cta {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+}
+
+.gradient-shield {
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.1);
+}
+
+.slide-up {
+  animation: shieldSlideUp 0.4s ease-out both;
+}
+
+.stagger-2 {
+  animation-delay: 0.12s;
+}
+
+.glow-pulse {
+  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+}
+
+@keyframes shieldSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer base {
   * {
     box-sizing: border-box;

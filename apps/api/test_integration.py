@@ -1,13 +1,18 @@
 import asyncio
 import json
+import os
 import urllib.request
 import urllib.parse
 from http.cookiejar import CookieJar
+from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from sqlalchemy import text
 
+load_dotenv()
+
 # Database connection
-DATABASE_URL = "postgresql+asyncpg://shield:shieldpass@localhost:5432/shield_marketplace"
+_raw_db_url = os.getenv("DATABASE_URL", "postgresql://shield:shieldpass@localhost:5432/shield_marketplace")
+DATABASE_URL = _raw_db_url.replace("postgresql://", "postgresql+asyncpg://", 1) if _raw_db_url.startswith("postgresql://") else _raw_db_url
 engine = create_async_engine(DATABASE_URL)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 

@@ -9,7 +9,8 @@ interface ModAction {
   target_type: string
   target_id: string
   reason: string | null
-  metadata: Record<string, unknown> | null
+  meta?: Record<string, unknown> | null
+  metadata?: Record<string, unknown> | null
   created_at: string
   moderator: {
     alias: string
@@ -36,12 +37,10 @@ export default function ModeratorActionsPage() {
   const [page, setPage] = useState(1)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  const { data: responseData, isLoading } = useModeratorActions({
+  const { data, isLoading } = useModeratorActions({
     page,
     action_type: actionType,
-  })
-
-  const data = responseData?.data as ActionsResponse | undefined
+  }) as { data: ActionsResponse | undefined; isLoading: boolean }
 
   const actionTypes = [
     { label: 'All', value: '' },
@@ -59,16 +58,16 @@ export default function ModeratorActionsPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Activity className="w-7 h-7 text-amber-400" />
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <Activity className="w-7 h-7 text-amber-500" />
           Moderator Actions
         </h1>
-        <p className="text-slate-400 mt-1">History of all moderator interventions</p>
+        <p className="text-slate-500 mt-1">History of all moderator interventions</p>
       </div>
 
       {/* Filters */}
       <div className="flex items-center gap-4">
-        <Filter className="w-4 h-4 text-slate-500" />
+        <Filter className="w-4 h-4 text-slate-400" />
         <div className="flex bg-white border border-slate-200 rounded-lg p-1 flex-wrap">
           {actionTypes.map(t => (
             <button
@@ -76,8 +75,8 @@ export default function ModeratorActionsPage() {
               onClick={() => { setActionType(t.value); setPage(1) }}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                 actionType === t.value
-                  ? 'bg-amber-500/20 text-amber-400'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {t.label}
@@ -126,7 +125,7 @@ export default function ModeratorActionsPage() {
                       </span>
                     </div>
                     {action.reason && (
-                      <p className="text-sm text-slate-300 mt-1 truncate">{action.reason}</p>
+                      <p className="text-sm text-slate-700 mt-1 truncate">{action.reason}</p>
                     )}
                     <div className="flex items-center gap-3 mt-1">
                       <span className="text-xs text-slate-500">
@@ -148,28 +147,28 @@ export default function ModeratorActionsPage() {
 
                 {/* Expanded metadata */}
                 {expandedId === action.id && (
-                  <div className="border-t border-slate-200/30 px-5 py-4">
+                  <div className="border-t border-slate-100 px-5 py-4 bg-slate-50">
                     <div className="grid grid-cols-2 gap-4 mb-3">
                       <div>
                         <span className="text-xs text-slate-500">Target Type</span>
-                        <p className="text-sm text-white font-mono mt-0.5">{action.target_type}</p>
+                        <p className="text-sm text-slate-900 font-mono mt-0.5">{action.target_type}</p>
                       </div>
                       <div>
                         <span className="text-xs text-slate-500">Target ID</span>
-                        <p className="text-sm text-white font-mono mt-0.5 break-all">{action.target_id}</p>
+                        <p className="text-sm text-slate-900 font-mono mt-0.5 break-all">{action.target_id}</p>
                       </div>
                     </div>
                     {action.reason && (
                       <div className="mb-3">
                         <span className="text-xs text-slate-500">Reason</span>
-                        <p className="text-sm text-slate-300 mt-0.5">{action.reason}</p>
+                        <p className="text-sm text-slate-700 mt-0.5">{action.reason}</p>
                       </div>
                     )}
-                    {action.metadata && (
+                    {(action.meta || action.metadata) && (
                       <div>
                         <span className="text-xs text-slate-500">Metadata</span>
-                        <pre className="text-xs text-slate-400 bg-white rounded-lg p-3 overflow-x-auto font-mono mt-1">
-                          {JSON.stringify(action.metadata, null, 2)}
+                        <pre className="text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-3 overflow-x-auto font-mono mt-1">
+                          {JSON.stringify(action.meta || action.metadata, null, 2)}
                         </pre>
                       </div>
                     )}

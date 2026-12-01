@@ -2,15 +2,18 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
 async function fetcher<T>(url: string): Promise<T> {
-  return api.get(url);
+  const res = (await api.get(url)) as any;
+  return (res && typeof res === "object" && "data" in res ? res.data : res) as T;
 }
 
 async function poster<T>(url: string, body: unknown): Promise<T> {
-  return api.post(url, body);
+  const res = (await api.post(url, body)) as any;
+  return (res && typeof res === "object" && "data" in res ? res.data : res) as T;
 }
 
 async function patcher<T>(url: string, body: unknown): Promise<T> {
-  return api.patch(url, body);
+  const res = (await api.patch(url, body)) as any;
+  return (res && typeof res === "object" && "data" in res ? res.data : res) as T;
 }
 
 // --- Buyer hooks ---
@@ -98,8 +101,8 @@ export function usePublicVendors() {
   return useQuery({
     queryKey: ["public-vendors"],
     queryFn: async () => {
-      const res = await fetcher<any>("/api/marketplace/public/vendors");
-      return res.data || [];
+      const res = await fetcher<any[]>("/api/marketplace/public/vendors");
+      return res || [];
     },
   });
 }
@@ -157,7 +160,20 @@ export function useTrustEvents() {
 export function useDealDetail(id: string) {
   return useQuery({
     queryKey: ["deal", id],
-    queryFn: () => fetcher<any>(`/api/cmp/deals/${id}`),
+    queryFn: async () => {
+      const [deal, events] = await Promise.all([
+        fetcher<any>(`/api/cmp/deals/${id}`),
+        fetcher<any[]>(`/api/cmp/deals/${id}/events`),
+      ]);
+      const formattedEvents = (events || [])
+        .filter((e: any) => e.sender_alias === "SYSTEM" || e.message_type === "system")
+        .map((e: any) => ({
+          ...e,
+          note: e.encrypted_content || e.note,
+          actor_alias: e.sender_alias || "SYSTEM",
+        }));
+      return { deal, events: formattedEvents };
+    },
     enabled: !!id,
     refetchInterval: 30_000,
   });
@@ -362,6 +378,26 @@ export function useModeratorUsers(params: { role: string; search?: string; page:
       if (params.order) qps.set("order", params.order);
       return fetcher<any>(`/api/cmp/moderator/users?${qps.toString()}`);
     },
+  });
+}
+
+export function useRejectProposal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (proposalId: string) =>
+      poster<any>(`/api/cmp/buyer/proposals/${proposalId}/reject`, {}),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["buyer-requirement"] });
+      qc.invalidateQueries({ queryKey: ["buyer-proposals"] });
+      qc.invalidateQueries({ queryKey: ["buyer-stats"] });
+    },
+  });
+}
+
+export function useRunMatching() {
+  return useMutation({
+    mutationFn: (body: { requirement_id?: string; vendor_alias?: string }) =>
+      poster<any>("/api/cmp/matching/run", body),
   });
 }
 

@@ -7,6 +7,9 @@ from app.config import settings
 
 def send_email(to: str, subject: str, html: str) -> bool:
     """Send an HTML email via Gmail SMTP. Returns True on success, False on failure."""
+    if not settings.gmail_user or not settings.gmail_app_password:
+        print(f"[DEV EMAIL] SMTP not configured. To={to} Subject={subject}")
+        return False
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject

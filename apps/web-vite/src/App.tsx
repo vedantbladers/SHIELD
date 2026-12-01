@@ -30,6 +30,7 @@ import VendorDeals from "@/pages/vendor/VendorDeals";
 import VendorDealDetail from "@/pages/vendor/VendorDealDetail";
 import VendorMessages from "@/pages/vendor/VendorMessages";
 import VendorOpportunities from "@/pages/vendor/VendorOpportunities";
+import VendorOpportunityDetail from "@/pages/vendor/VendorOpportunityDetail";
 import VendorProposals from "@/pages/vendor/VendorProposals";
 import VendorTrust from "@/pages/vendor/VendorTrust";
 
@@ -236,6 +237,16 @@ export default function App() {
             <ProtectedRoute allowedRoles={["vendor"]}>
               <DashboardLayout>
                 <VendorOpportunities />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/vendor/opportunities/:id"
+          element={
+            <ProtectedRoute allowedRoles={["vendor"]}>
+              <DashboardLayout>
+                <VendorOpportunityDetail />
               </DashboardLayout>
             </ProtectedRoute>
           }
