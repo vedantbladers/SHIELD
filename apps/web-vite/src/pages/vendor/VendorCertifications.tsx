@@ -114,14 +114,13 @@ export default function VendorCertifications() {
               <div key={cert.id} className="bg-white border border-slate-200 rounded-xl p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                      isApproved ? 'bg-emerald-500/20' :
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${isApproved ? 'bg-emerald-500/20' :
                       isRejected ? 'bg-red-500/20' :
-                      'bg-amber-500/20'
-                    }`}>
+                        'bg-amber-500/20'
+                      }`}>
                       {isApproved ? <CheckCircle className="w-5 h-5 text-emerald-400" /> :
-                       isRejected ? <AlertCircle className="w-5 h-5 text-red-400" /> :
-                       <Clock className="w-5 h-5 text-amber-400" />}
+                        isRejected ? <AlertCircle className="w-5 h-5 text-red-400" /> :
+                          <Clock className="w-5 h-5 text-amber-400" />}
                     </div>
                     <div>
                       <h3 className="text-slate-900 font-semibold">{cert.cert_name}</h3>

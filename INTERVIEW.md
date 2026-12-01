@@ -1,429 +1,603 @@
-# SHIELD — Comprehensive Technical Interview Preparation Guide
-> **Anonymous Cybersecurity Services Marketplace**  
-> *A production-ready, full-stack platform featuring dual-role marketplace mechanics, double-blind identity protection, client-side TweetNaCl End-to-End Encryption (E2EE), local Transformer-based ML semantic matching, and real-time Socket.IO collaboration.*
+# SHIELD — Complete Interview & System Architecture Guide
+
+> **Secure Hub for Intelligence, Encryption, Logistics & Defense**
+> *An anonymous-first, privacy-preserving B2B cybersecurity procurement marketplace with end-to-end encrypted deal rooms, AI semantic vendor matching, and verifiable trust scoring.*
 
 ---
 
 ## Table of Contents
-1. [The 30-Second Elevator Pitch & 2-Minute Deep Dive](#1-the-30-second-elevator-pitch--2-minute-deep-dive)
-2. [The Real-World Problem & Business Value](#2-the-real-world-problem--business-value)
-3. [System Architecture & Technology Stack](#3-system-architecture--technology-stack)
-4. [Deep Dive: The Core Engineering Pillars](#4-deep-dive-the-core-engineering-pillars)
-   - [Pillar 1: Double-Blind Anonymity & Zero-Knowledge Architecture](#pillar-1-double-blind-anonymity--zero-knowledge-architecture)
-   - [Pillar 2: Client-Side End-to-End Encrypted (E2EE) Chat](#pillar-2-client-side-end-to-end-encrypted-e2ee-chat)
-   - [Pillar 3: Two-Stage Hybrid ML Matching Engine](#pillar-3-two-stage-hybrid-ml-matching-engine)
-   - [Pillar 4: Deal Lifecycle Finite State Machine (FSM)](#pillar-4-deal-lifecycle-finite-state-machine-fsm)
-   - [Pillar 5: Reputation, Certification & Trust Engine](#pillar-5-reputation-certification--trust-engine)
-   - [Pillar 6: Moderator Governance & Dispute Resolution](#pillar-6-moderator-governance--dispute-resolution)
-5. [Database Design & Polyglot Persistence Strategy](#5-database-design--polyglot-persistence-strategy)
-6. [Real-Time WebSocket & Event Architecture](#6-real-time-websocket--event-architecture)
-7. [Automated 10-Scenario E2E Integration Test Suite](#7-automated-10-scenario-e2e-integration-test-suite)
-8. [Key Technical Trade-offs & Engineering Decisions](#8-key-technical-trade-offs--engineering-decisions)
-9. [Interview Q&A: Top 10 Questions with Model Answers (STAR Method)](#9-interview-qa-top-10-questions-with-model-answers-star-method)
-10. [Future Scalability & Production Roadmap](#10-future-scalability--production-roadmap)
-11. [Quick-Reference Cheat Sheet (Before Entering the Room)](#11-quick-reference-cheat-sheet-before-entering-the-room)
+
+1. [Elevator Pitch & Project Overview](#1-elevator-pitch--project-overview)
+2. [Problem Statement & Why SHIELD?](#2-problem-statement--why-shield)
+3. [Existing Systems vs. SHIELD](#3-existing-systems-vs-shield)
+4. [Tech Stack Overview](#4-tech-stack-overview)
+5. [Architectural Trade-offs: Why This Tech Stack?](#5-architectural-trade-offs-why-this-tech-stack)
+6. [High-Level System Architecture](#6-high-level-system-architecture)
+7. [Polyglot Persistence: Why Two Databases?](#7-polyglot-persistence-why-two-databases)
+8. [Database Design & Data Modeling](#8-database-design--data-modeling)
+   - [PostgreSQL Schema (12 Tables)](#postgresql-schema-12-tables)
+   - [MongoDB Schema (4 Collections)](#mongodb-schema-4-collections)
+9. [AI Semantic Matching Engine (Explained from First Principles)](#9-ai-semantic-matching-engine-explained-from-first-principles)
+   - [Core Concepts from Scratch](#core-concepts-from-scratch)
+   - [Two-Stage Matching Pipeline & Scoring Formula](#two-stage-matching-pipeline--scoring-formula)
+   - [Why Local Embeddings Instead of External LLM API Calls?](#why-local-embeddings-instead-of-external-llm-api-calls)
+10. [Authentication, Authorization & Zero-Knowledge E2EE](#10-authentication-authorization--zero-knowledge-e2ee)
+11. [Access Roles & Permission Matrix](#11-access-roles--permission-matrix)
+12. [Email & Real-Time Notification Service](#12-email--real-time-notification-service)
+13. [Testing & Verification Strategy](#13-testing--verification-strategy)
+14. [Engineering Challenges & How They Were Solved](#14-engineering-challenges--how-they-were-solved)
+15. [Future Optimizations & Production Roadmap](#15-future-optimizations--production-roadmap)
 
 ---
 
-## 1. The 30-Second Elevator Pitch & 2-Minute Deep Dive
+## 1. Elevator Pitch & Project Overview
 
-### The 30-Second Elevator Pitch
-> *"I designed and built **SHIELD**, an anonymous cybersecurity services marketplace that connects enterprises needing security assessments with verified ethical hackers and security researchers. What makes it unique is its **double-blind privacy model**: neither party knows who the other is throughout requirements posting, bidding, and execution. All chat communications are **end-to-end encrypted client-side using TweetNaCl**, and matching is driven by a **local neural semantic transformer engine** paired with Jaccard keyword filtering. Once a deal is successfully closed and reviewed, both parties can mutually consent to reveal verified identities. The stack is built on **FastAPI**, **React with TypeScript**, **PostgreSQL** for relational ACID state, **MongoDB** for polymorphic pentest specs, and **Socket.IO** for real-time collaboration."*
+**30-Second Interview Summary:**
 
-### The 2-Minute Deep Dive (When the interviewer says: "Walk me through the project")
-1. **The Context**: In cybersecurity, companies hesitate to hire external auditors on open freelancing platforms because broadcasting their tech stack or security vulnerabilities invites exploitation. Concurrently, top offensive security specialists want to protect their identities and handle confidential engagements without friction.
-2. **The Innovation**: SHIELD solves this through cryptographic and architectural anonymity:
-   - Users operate strictly under self-selected aliases (`Buyer-Phantom`, `Vendor-Shadow`). Real PII is isolated in the auth layer.
-   - Real-time communication uses asymmetric **Curve25519 / XSalsa20-Poly1305 (TweetNaCl)** encryption where keys are generated in the browser and stored in `localStorage`. The server only ever stores ciphertexts and nonces.
-   - A **two-stage local ML matching engine** pairs buyer requirements with vendor profiles using a combination of Jaccard tag similarity, budget overlap pruning, and sentence-transformer embeddings (`all-MiniLM-L6-v2`), boosted by a multi-factor trust score.
-   - A strict **7-stage finite state machine** governs deal progression, price negotiations, deliverable submission, escrow/milestone tracking, peer reviews, and dispute resolution.
-3. **The Engineering Rigor**: Polyglot persistence (PostgreSQL + MongoDB), JWT session tokens secured via HttpOnly cookies, comprehensive role-based access control (RBAC), background worker tasks for trust score recomputation and SMTP alerts, plus a **10-scenario end-to-end integration test suite** validating the complete buyer-vendor-moderator lifecycle.
+> *"SHIELD is a B2B cybersecurity procurement marketplace where enterprises (Buyers) and security firms or penetration testers (Vendors) discover each other, negotiate scope, and collaborate under **pseudonymous aliases** like `Buyer-7421` and `Vendor-9034` until both sides explicitly consent to reveal their real identities. Under the hood, it combines **FastAPI** and **React + TypeScript**, uses **polyglot persistence** (**PostgreSQL** for ACID deals, trust scores, and audit trails + **MongoDB** for variable-schema security requirements and proposals), runs a **local two-stage AI semantic matching engine** (`all-MiniLM-L6-v2` + `scikit-learn`) so confidential RFPs never leave our server, and secures deal negotiations with **client-side TweetNaCl (Curve25519 + XSalsa20-Poly1305) end-to-end encryption** over **Socket.IO**."*
 
----
+### Key Capabilities Implemented
 
-## 2. The Real-World Problem & Business Value
-
-| Traditional Platforms (Upwork, Fiverr) | The SHIELD Model |
-|---|---|
-| **Public Disclosure Risk**: Posting "Need pentest for vulnerable Node.js microservice" exposes company weaknesses to malicious actors. | **Zero-Leakage Requirements**: Requirements are posted anonymously under an alias; sensitive system architectures stay protected. |
-| **Mandatory Real-World KYC Exposure**: Researchers and enterprises must expose legal identities upfront. | **Double-Blind Anonymity**: Identities are completely shielded until both parties mutually consent to reveal contact info after deal closure. |
-| **Plaintext Storage**: Chat logs and vulnerability reports reside unencrypted on platform servers, accessible to rogue DB admins or leaks. | **Client-Side E2EE**: Server stores only encrypted ciphertexts. Neither platform admins nor compromised databases can read private deliverables. |
-| **Generic Keyword Search**: Rudimentary search algorithms miss semantic context across compliance standards and methodologies. | **Hybrid Semantic Engine**: Matches deep technical specifications (e.g., OWASP Top 10, PTES, SOC2, PCI-DSS) using local NLP embeddings. |
-| **Fake or Unverified Reviews**: Vulnerable to bot reviews and paid reputation stuffing. | **Audited Trust Engine**: Trust scores driven by verified certifications (OSCP, CISSP, CEH), completed contracts, and peer reviews. |
+- **Pseudonymous Identity Lifecycle**: Strictly validated aliases (`Buyer-*`, `Vendor-*`) used across requirements, matching, proposals, reviews, and public directory profiles—backed by **dual-consent identity reveal** only after deal engagement.
+- **Two-Stage Hybrid AI Matching**: Combines deterministic **Jaccard skill/compliance overlap**, **budget overlap**, **trust score**, and **dense 384-dimensional neural semantic similarity** via `all-MiniLM-L6-v2`.
+- **Full Deal State Machine**: End-to-end workflow from `POSTED` / `MATCHED` → `NEGOTIATING` → `CONTRACTED` → `IN_PROGRESS` → `REVIEW` → `CLOSED` (with `CANCELLED`, `DISPUTED`, and moderator `RESOLVED` paths) plus immutable `deal_events` audit history.
+- **Zero-Knowledge Deal Room Chat**: Browser-generated **Curve25519** keypairs; messages are encrypted on the client with **TweetNaCl** (`nacl.box`) before hitting FastAPI or Socket.IO, so the server only stores ciphertext.
+- **Verifiable Trust & Certification Engine**: Objective `0–100` trust score driven by moderator-reviewed certifications (SOC 2, ISO 27001, CREST, OSCP, HIPAA, PCI-DSS), completed deals, cancellations, and post-deal ratings.
+- **Three-Role Governance**: Dedicated dashboards and API isolation for `buyer`, `vendor`, and `moderator` users.
 
 ---
 
-## 3. System Architecture & Technology Stack
+## 2. Problem Statement & Why SHIELD?
+
+### The Real-World Problem
+
+When an organization needs penetration testing, red-teaming, SOC 2 readiness, or ransomware incident response, posting a public Request for Proposal (RFP) creates an immediate **information-leakage paradox**:
+
+1. **Disclosing vulnerabilities publicly invites attacks**: Saying *"Acme FinTech needs Kubernetes + AWS IAM penetration testing before our Series B audit"* signals specific target infrastructure and security gaps to adversaries and competitors.
+2. **Pricing & bias distortion**: Known enterprise brand names inflate vendor quotes, while smaller boutique firms suffer brand-name bias despite holding strong technical certifications.
+3. **Unvetted security claims**: On generic freelance sites, anyone can type *"ISO 27001 / OSCP expert"* into a bio with zero certification verification or immutable deal-history accountability.
+4. **Plaintext RFP leaks to third-party APIs**: Sending sensitive architecture descriptions and compliance gaps to external SaaS/LLM APIs introduces third-party data-residency and NDA risks.
+
+### Why This Problem Statement?
+
+Cybersecurity procurement sits at the intersection of **distributed systems**, **applied cryptography**, **NLP/vector retrieval**, and **complex workflow state machines**. It naturally requires solving real architectural problems—not just CRUD forms:
+- Dual-database data modeling (strict financial/relational invariants vs. evolving technical schemas)
+- Client-side E2EE key exchange inside an ephemeral/browser web app
+- Privacy-preserving local ML ranking instead of naive keyword SQL `LIKE` queries
+- Multi-party trust scoring, audit logging, and moderator dispute resolution
+
+---
+
+## 3. Existing Systems vs. SHIELD
+
+| Platform Category | Examples | How They Work | What They Miss (Solved by SHIELD) |
+| :--- | :--- | :--- | :--- |
+| **Generic Freelance Marketplaces** | Upwork, Fiverr | Public profiles, company names exposed early, generic keyword search, plaintext server-side chat | No structural anonymity before engagement, no compliance/cert verification gate, no E2EE deal rooms |
+| **Crowdsourced Bug Bounty** | HackerOne, Bugcrowd | Continuous per-vulnerability payouts for public/private bug programs | Built for per-bug triage—not scoped B2B SOW procurement (audits, SOC 2 prep, architecture reviews) |
+| **B2B Directories & RFPs** | Clutch, Gartner, G2 | Static marketing directories + email/PDF back-and-forth outside the platform | Zero automated semantic RFP matching, unverified claims, slow offline negotiation |
+| **SHIELD** | *This System* | Pseudonymous alias marketplace + local ML matching + verified cert trust score + TweetNaCl E2EE chat + dual-consent reveal | **Enterprise identity stays hidden until mutual consent, RFPs stay off third-party LLM APIs, and every trust delta & state change is audited** |
+
+---
+
+## 4. Tech Stack Overview
+
+### Backend (`apps/api`)
+
+| Layer | Technology | Exact Package / Version | Role in SHIELD |
+| :--- | :--- | :--- | :--- |
+| **Web Framework** | FastAPI | `fastapi==0.115.0` | High-performance async REST API, OpenAPI docs, Pydantic validation, DI & background tasks |
+| **ASGI Server** | Uvicorn (Standard) | `uvicorn[standard]==0.32.0` | Runs combined FastAPI + Socket.IO ASGI application |
+| **Relational ORM & Migrations** | SQLAlchemy + Alembic | `sqlalchemy==2.0.36`, `alembic==1.14.0` | Models & queries for 12 PostgreSQL tables (users, deals, messages, trust, certs, audit logs) |
+| **PostgreSQL Drivers** | psycopg2 + asyncpg | `psycopg2-binary==2.9.10`, `asyncpg==0.30.0` | Sync & async database connectivity to PostgreSQL |
+| **Document DB Driver** | Motor (+ PyMongo / Mongomock fallback) | `motor==3.6.0`, `mongomock==4.3.0` | Async MongoDB driver for requirements, vendor profiles, proposals, and TTL match cache |
+| **Validation & Config** | Pydantic v2 + Settings | `pydantic==2.10.0`, `pydantic-settings==2.6.0` | Strict request/response schemas and typed `.env` configuration |
+| **Auth & Security** | Python-JOSE + bcrypt | `python-jose[cryptography]==3.3.0`, `bcrypt==4.2.1` | HS256 JWT tokens in `HttpOnly` cookies + salted bcrypt (12 rounds) password hashing |
+| **Real-Time Transport** | Python-SocketIO + EngineIO | `python-socketio==5.11.4`, `python-engineio==4.10.1` | WebSocket rooms for real-time E2EE chat (`deal-{id}`) and alerts (`notifications-{alias}`) |
+| **AI / ML Engine** | Sentence-Transformers + scikit-learn | `sentence-transformers==3.3.0`, `scikit-learn==1.5.2` | Local 384-dim `all-MiniLM-L6-v2` embeddings + cosine similarity vendor ranking |
+| **Email Delivery** | Python `smtplib` + MIME | Stdlib (`smtp.gmail.com:587` TLS) | Transactional emails via FastAPI `BackgroundTasks` with dev console fallback |
+| **Background Scheduling** | APScheduler | `apscheduler==3.10.4` | Available for scheduled maintenance / periodic background jobs |
+
+### Frontend (`apps/web-vite`)
+
+| Layer | Technology | Exact Package / Version | Role in SHIELD |
+| :--- | :--- | :--- | :--- |
+| **UI Library** | React | `react@^19.2.7`, `react-dom@^19.2.7` | Component-based SPA across Buyer, Vendor, Moderator, and Public views |
+| **Build Tool** | Vite | `vite@^8.1.1` | Sub-second HMR dev server, `/api` & `/socket.io` proxy, production bundling |
+| **Language** | TypeScript | `typescript@~6.0.2` | Compile-time type safety across API contracts, forms, and crypto payloads |
+| **Routing** | React Router DOM | `react-router-dom@^7.18.1` | Role-guarded client routing (`/buyer/*`, `/vendor/*`, `/moderator/*`, `/deals/:id`) |
+| **Server State & Caching** | TanStack React Query | `@tanstack/react-query@^5.101.2` | Query caching, automatic refetching, and mutations (`use-api.ts`) |
+| **HTTP Client** | Axios | `axios@^1.18.1` | Cookie-authenticated API client (`withCredentials: true`) |
+| **Client-Side E2EE** | TweetNaCl + Base64 Util | `tweetnacl@^1.0.3`, `tweetnacl-util@^0.15.1` | Browser-side Curve25519 keygen & XSalsa20-Poly1305 encryption (`nacl.box`) |
+| **Real-Time Client** | Socket.IO Client | `socket.io-client@^4.8.3` | Live chat message delivery, typing indicators, and notification bell updates |
+| **Forms & Validation** | React Hook Form + Zod | `react-hook-form@^7.72.1`, `zod@^4.3.6` | Schema-validated signup, requirement, proposal, and cert submission forms |
+| **Styling & Primitives** | Tailwind CSS + Base UI + Lucide | `tailwindcss@^3.4.19`, `@base-ui/react@^1.3.0`, `lucide-react@^1.7.0` | Dark/light themed responsive UI components and icons |
+| **Linter** | Oxlint | `oxlint@^1.71.0` | Ultra-fast Rust-based static analysis and lint verification |
+
+---
+
+## 5. Architectural Trade-offs: Why This Tech Stack?
+
+> [!TIP]
+> Interviewers love **"Why X instead of Y?"** questions. Here are concise, defensible answers grounded directly in how SHIELD is built.
+
+### 1. Why FastAPI instead of Express.js / Django?
+
+| Dimension | FastAPI (Chosen) | Express.js | Django / DRF |
+| :--- | :--- | :--- | :--- |
+| **ML Ecosystem Integration** | Native Python — runs `sentence-transformers`, `PyTorch`, `numpy`, and `scikit-learn` directly **in-process** with zero IPC/microservice overhead | Would require spawning a separate Python sidecar/HTTP service for `all-MiniLM-L6-v2` | Runs in Python, but heavy sync-first ORM & boilerplate for lightweight microservice-style APIs |
+| **Async + Background Tasks** | Native `async/await` for non-blocking Motor MongoDB queries & Socket.IO + built-in `BackgroundTasks` for emails | Async via callbacks/Promises, no built-in DI/Pydantic schema layer | Async support is newer and historically awkward with DRF |
+| **Contract Safety** | Pydantic v2 enforces runtime validation & generates `/docs` OpenAPI schema automatically | Requires manual Zod/Joi wiring on every route | DRF serializers are verbose compared to Pydantic |
+
+### 2. Why React + Vite + TypeScript instead of Next.js or Plain JS?
+
+- **Why React + Vite over Next.js**: SHIELD is a **highly interactive, authenticated, WebSocket-driven dashboard application** with client-side TweetNaCl cryptography (`localStorage` keypairs, live Socket.IO subscriptions, role-based workspaces). Next.js SSR adds hydration mismatches around browser-only crypto (`window.crypto` / `localStorage`) and extra BFF complexity when FastAPI already owns auth, cookies, and business logic. Vite builds static assets cleanly and proxies `/api` + `/socket.io` directly to FastAPI in dev.
+- **Why TypeScript over Plain JavaScript**: SHIELD passes complex nested payloads across 3 roles, 9+ deal states, encrypted message envelopes (`c`, `n` base64 JSON), and MongoDB requirement objects. TypeScript catches contract drift before runtime.
+
+### 3. Why Client-Side TweetNaCl (`nacl.box`) instead of Server-Side AES / TLS-only?
+
+- **TLS-only / Server-Side Encryption** protects data *in transit* or *at rest on disk*, but the **application server and database admins still read plaintext messages**.
+- **TweetNaCl (`Curve25519` + `XSalsa20-Poly1305`)** is small, audited, zero-dependency, and computes a shared secret from `(mySecretKey, peerPublicKey)` purely inside the browser. Even if the PostgreSQL `messages` table or FastAPI memory is compromised, chat content remains ciphertext (`{"c": "...", "n": "..."}`).
+
+### 4. Why Socket.IO instead of HTTP Polling or Raw WebSockets?
+
+- **HTTP Polling** adds database load and noticeable chat latency.
+- **Raw WebSockets** lack automatic reconnection, fallback transports, and logical **room multiplexing**.
+- **Socket.IO** (`python-socketio` mounted as ASGI alongside FastAPI) gives out-of-the-box named rooms—specifically `deal-{deal_id}` for chat/typing and `notifications-{alias}` for live bell updates—with clean automatic reconnects.
+
+### 5. Why TanStack Query + Tailwind CSS?
+
+- **TanStack Query** prevents duplicate fetches across buyer/vendor/moderator tabs, manages loading/error states consistently, and invalidates cached queries cleanly after mutations (like accepting a proposal or advancing a deal).
+- **Tailwind CSS** accelerates consistent UI styling across 20+ dashboard pages with CSS variable theming for light/dark modes.
+
+---
+
+## 6. High-Level System Architecture
+
+### Component Architecture Diagram
 
 ```mermaid
-graph TD
-    subgraph Client Layer [Frontend - React 18 + Vite + TypeScript]
-        UI[TailwindCSS UI / DashboardLayout]
-        NACL[TweetNaCl.js E2EE Engine]
-        SOCK_CLIENT[Socket.IO Client]
-        AXIOS[Axios HTTP Client with HttpOnly Cookies]
+flowchart LR
+    subgraph Client["Browser Client (React 19 + Vite + TypeScript)"]
+        UI["Role Dashboards (Buyer / Vendor / Moderator)"]
+        RQ["TanStack Query + Axios (shield_token HttpOnly Cookie)"]
+        SIO_C["Socket.IO Client"]
+        NACL["TweetNaCl E2EE (Curve25519 + XSalsa20-Poly1305)"]
+        UI --> RQ
+        UI --> NACL
+        NACL --> RQ
+        SIO_C --> UI
     end
 
-    subgraph API Gateway & Routing [Backend - FastAPI Python 3.11]
-        AUTH[Auth Router & RBAC Middleware]
-        DEALS[Deals State Machine Router]
-        MATCH_ROUTER[Matching Engine Router]
-        VENDOR_ROUTER[Vendor Router]
-        BUYER_ROUTER[Buyer Router]
-        MOD_ROUTER[Moderator Router]
-        WS_MGR[Socket.IO ASGI Server]
+    subgraph Backend["FastAPI + Python-SocketIO ASGI Server (Port 8000)"]
+        AUTH["Auth & RBAC Middleware (JWT HS256 + bcrypt)"]
+        ROUTERS["REST Routers (/api/auth, /buyer, /vendor, /matching, /deals, /moderator, /marketplace, /notifications)"]
+        SIO_S["Socket.IO Server (Rooms: deal-ID, notifications-ALIAS)"]
+        ML["AI Semantic Matching Engine (all-MiniLM-L6-v2 + scikit-learn)"]
+        TRUST["Trust & Reputation Engine"]
+        BG["FastAPI BackgroundTasks (SMTP Mailer)"]
+
+        AUTH --> ROUTERS
+        ROUTERS --> ML
+        ROUTERS --> TRUST
+        ROUTERS --> BG
+        ROUTERS --> SIO_S
     end
 
-    subgraph Local AI / ML Layer
-        SENTENCE[SentenceTransformer all-MiniLM-L6-v2]
-        COSINE[Sklearn Cosine Similarity Matrix]
+    subgraph Data["Polyglot Data & External Services"]
+        PG[("PostgreSQL (12 ACID Tables: users, deals, messages, chat_keys, certs, reviews, audit)")]
+        MG[("MongoDB / Motor (4 Collections: buyer_requirements, vendor_profiles, proposals, match_cache)")]
+        SMTP["Gmail SMTP (smtp.gmail.com:587 TLS) / Dev Console Fallback"]
     end
 
-    subgraph Data Layer [Polyglot Persistence]
-        PG[(PostgreSQL - Async SQLAlchemy)]
-        MONGO[(MongoDB - Motor Async Driver)]
-    end
-
-    subgraph Background Services
-        SMTP[Background Mailer / SMTP]
-        TRUST_CALC[Trust Score & Rating Recomputer]
-    end
-
-    UI --> NACL
-    UI --> SOCK_CLIENT
-    UI --> AXIOS
-
-    AXIOS --> AUTH
-    AXIOS --> DEALS
-    AXIOS --> MATCH_ROUTER
-    AXIOS --> MOD_ROUTER
-    SOCK_CLIENT <--> WS_MGR
-
-    MATCH_ROUTER --> SENTENCE
-    SENTENCE --> COSINE
-
-    DEALS --> PG
-    DEALS --> MONGO
-    DEALS --> TRUST_CALC
-    DEALS --> SMTP
-    AUTH --> PG
-    MOD_ROUTER --> PG
-    MOD_ROUTER --> MONGO
+    RQ -->|"REST JSON + Cookies (/api/*)"| AUTH
+    SIO_C <-->|"WebSocket Events (/socket.io)"| SIO_S
+    ROUTERS --> PG
+    TRUST --> PG
+    ML --> MG
+    ROUTERS --> MG
+    BG -->|"Async Email Dispatch"| SMTP
 ```
 
-### Detailed Tech Stack Justifications
-- **FastAPI (Python 3.11)**: Async native (`async`/`await`), automatic Pydantic data validation, high throughput on Uvicorn ASGI, and seamless interoperability with Python's AI/ML ecosystem.
-- **PostgreSQL + AsyncPG + SQLAlchemy 2.0**: Handles relational integrity, foreign key cascading, unique compound constraints (e.g., one review per party per deal), and transaction guarantees for deal state changes and reputation ledgers.
-- **MongoDB + Motor**: High-performance asynchronous document store used for polymorphic buyer requirement scopes, vendor portfolios, custom proposals, and ML match caches.
-- **React 18 + Vite + TypeScript**: Rapid dev tooling, strong type safety ensuring contracts match API schemas, and modular component architecture.
-- **TweetNaCl.js**: Industry-standard cryptographic library providing XSalsa20 stream cipher and Poly1305 MAC (NaCl `box`) for authenticated public-key encryption.
-- **Python-SocketIO**: Full-duplex WebSocket communication for real-time room messaging (`deal-{id}`), typing indicators, and instant notification pushes.
-- **Sentence-Transformers (`all-MiniLM-L6-v2`)**: Compact (120MB, 384 dimensions), low-latency transformer model running locally on CPU without external API dependencies.
+### End-to-End Flow: Anonymous Discovery → E2EE Deal → Dual-Consent Reveal
 
----
+```mermaid
+sequenceDiagram
+    actor B as Buyer (Buyer-XXXX)
+    participant API as FastAPI + Matching Engine
+    participant MG as MongoDB
+    participant PG as PostgreSQL
+    actor V as Vendor (Vendor-YYYY)
 
-## 4. Deep Dive: The Core Engineering Pillars
-
-### Pillar 1: Double-Blind Anonymity & Zero-Knowledge Architecture
-- **Alias Decoupling**: During registration, users choose a unique alias (`Buyer-Shadow`, `Vendor-Cipher`). The `users` table holds the real email and bcrypt-hashed password, but the marketplace interfaces only touch the `alias_directory` and alias foreign keys.
-- **Zero Inadvertent PII Leaks**: Public marketplace listings, proposals, bids, and reviews sanitize all personal details. In reviews, actual aliases are masked as simply "buyer" or "vendor".
-- **Mutual Consent Identity Reveal Protocol**:
-  1. Once a deal transitions to `CLOSED`, both parties gain access to a "Consent to Reveal Identity" action.
-  2. If only one party clicks consent, the state reflects `buyer_consented_reveal = true`, but no details are disclosed.
-  3. When the second party consents, `identity_revealed` flips to `true`, an immutable audit record is logged, and an automated background task triggers a dual SMTP email sending the verified contact email to both participants.
-
-### Pillar 2: Client-Side End-to-End Encrypted (E2EE) Chat
-- **Algorithm**: Curve25519 (Elliptic Curve Diffie-Hellman) + XSalsa20 + Poly1305 (NaCl authenticated box encryption).
-- **Key Lifecycle**:
-  1. When entering a deal room, each party's browser checks `localStorage` for a deal-specific keypair (`publicKey`, `secretKey`).
-  2. If absent, `generateKeyPair()` creates a new 32-byte asymmetric keypair.
-  3. The **public key** is submitted to the API (`ChatKey` table in PostgreSQL); the **secret key never leaves the browser**.
-  4. To send a message, the sender combines their secret key, the recipient's public key, and a cryptographically secure 24-byte random nonce:
-     $$\text{Ciphertext} = \text{NaCl.box}(\text{message}, \text{nonce}, \text{peerPublicKey}, \text{mySecretKey})$$
-  5. The client prepends the nonce to the ciphertext, encodes it in Base64, and pushes it via REST/Socket.IO.
-- **Why it matters in an interview**: If the PostgreSQL database or server is completely dumped or subpoenaed, the attacker only sees random Base64 strings. There is zero plaintext stored anywhere on the backend!
-
-### Pillar 3: Two-Stage Hybrid ML Matching Engine
-A major scalability challenge in semantic matching is that running transformer embeddings across all database records on every user request is computationally prohibitive on CPU. SHIELD solves this via a **two-stage hybrid pipeline**:
-
-```text
-Incoming Requirement 
-       │
-       ▼
-┌────────────────────────────────────────────────────────┐
-│  STAGE 1: High-Speed Pre-Filter & Tag Indexing         │
-│  - Jaccard Similarity on Skills, Categories, & Tools   │
-│  - Hard Filter: Budget Range Overlap Intersection      │
-│  - Trust Score Boost from Verified Certifications      │
-└────────────────────────────────────────────────────────┘
-       │  (N candidates narrowed down to Top 20)
-       ▼
-┌────────────────────────────────────────────────────────┐
-│  STAGE 2: Local Neural Semantic Embedding              │
-│  - SentenceTransformer('all-MiniLM-L6-v2')             │
-│  - 384-dimensional dense vectors of Requirement Text   │
-│  - Cosine Similarity Matrix across Top 20 Bios         │
-└────────────────────────────────────────────────────────┘
-       │
-       ▼
-┌────────────────────────────────────────────────────────┐
-│  STAGE 3: Composite Ranking Formula                    │
-│  Score = (Jaccard * 0.35) + (Semantic * 0.45)          │
-│        + (Budget * 0.10)  + (TrustBoost * 0.10)        │
-└────────────────────────────────────────────────────────┘
-       │
-       ▼
- Top 10 Matched Vendors Saved & Instant Notifications Sent
+    B->>API: 1. Post requirement (scope, compliance, budget)
+    API->>MG: Save to buyer_requirements
+    B->>API: 2. Request AI matches (/api/matching/req_id)
+    API->>MG: Fetch active vendor_profiles or match_cache
+    API->>API: Stage 1 (Jaccard + Budget + Trust) then Stage 2 (MiniLM Cosine)
+    API-->>B: Top 10 ranked pseudonymous vendors
+    V->>API: 3. Submit proposal for requirement
+    API->>MG: Insert into proposals (status=pending)
+    API->>PG: Create notification + SMTP email to Buyer
+    B->>API: 4. Accept proposal
+    API->>PG: Create deal (status=MATCHED) + deal_event
+    B->>PG: 5. Upload Curve25519 public_key to chat_keys
+    V->>PG: Upload Curve25519 public_key to chat_keys
+    B->>API: 6. Send TweetNaCl ciphertext (REST + Socket.IO deal-ID room)
+    API->>PG: Store encrypted_content in messages
+    V->>V: Decrypt locally with Vendor private key + Buyer public key
+    Note over B,V: Negotiation & delivery move deal from CONTRACTED to CLOSED
+    B->>API: 7. Consent to identity reveal
+    V->>API: 8. Consent to identity reveal
+    API->>PG: Set identity_revealed=true + email real identities to both parties
 ```
 
-- **Jaccard Coefficient Calculation**:
-  $$J(V, R) = \frac{|V_{\text{terms}} \cap R_{\text{terms}}|}{|V_{\text{terms}} \cup R_{\text{terms}}|}$$
-  Where $V$ includes vendor skills, categories, compliance expertise, and tools, and $R$ includes requirement service types, compliance requirements, and tech stack tags.
-- **Budget Overlap**:
-  $$\text{Overlap} = \max(0, \min(V_{\max}, R_{\max}) - \max(V_{\min}, R_{\min}))$$
-- **Trust Boost**: Normalized directly from the vendor's audit-verified trust score ($0.0$ to $1.0$).
-
-### Pillar 4: Deal Lifecycle Finite State Machine (FSM)
-Every engagement follows a strictly enforced state graph preventing invalid transitions or race conditions:
+### Deal Lifecycle State Machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> POSTED: Requirement Posted
-    POSTED --> MATCHED: ML Matching Run
-    MATCHED --> NEGOTIATING: Proposal Accepted / Deal Created
-    NEGOTIATING --> CONTRACTED: Terms & Price Agreed
-    NEGOTIATING --> CANCELLED: Aborted by Party
-    CONTRACTED --> IN_PROGRESS: Vendor Commences Assessment
-    IN_PROGRESS --> REVIEW: Vendor Submits Deliverables
-    REVIEW --> IN_PROGRESS: Buyer Requests Revision
-    REVIEW --> DISPUTED: Buyer Flags Non-Compliance
-    REVIEW --> CLOSED: Buyer Approves Work
-    DISPUTED --> CLOSED: Moderator Resolves
-    DISPUTED --> IN_PROGRESS: Moderator Reopens
-    CLOSED --> [*]
-```
-
-- **Role-Guarded Transitions**:
-  - Only the **Buyer** can close a deal from `REVIEW`.
-  - Only the **Vendor** can mark work as `IN_PROGRESS` or submit to `REVIEW`.
-  - Only a **Moderator** can adjudicate a `DISPUTED` deal.
-  - Price renegotiation is constrained strictly to `NEGOTIATING` and `CONTRACTED` stages, with every change logged in `DealEvent`.
-
-### Pillar 5: Reputation, Certification & Trust Engine
-- **Trust Score Ledger**: Trust is never a static arbitrary number. It is an aggregated ledger backed by the `trust_events` table:
-  - Moderator approves certification (e.g., OSCP, CISSP): $+20$ to $+30$ points.
-  - Successful deal closure: $+15$ points.
-  - Deal cancellation: $-8$ points.
-  - Completed peer review: $+(\text{Rating} \times 0.5)$ points.
-- **Asynchronous Recalculation**: Following any qualifying event, FastAPI fires a non-blocking `BackgroundTask` that recalculates $\sum(\text{score\_delta})$, clamps the result to $[0, 100]$, and synchronizes both `users` and `alias_directory` rows atomically.
-- **Anti-Review-Bombing & Fraud Protection**:
-  - Reviews are only permitted once the deal is in `CLOSED` status.
-  - A PostgreSQL unique compound index `ix_reviews_deal_role` enforces that each party can submit exactly one review per deal.
-
-### Pillar 6: Moderator Governance & Dispute Resolution
-- **Privileged Dashboard**: Moderators oversee pending certification uploads, inspect proof documents, and grant verified badges.
-- **Dispute Adjudication**: When a buyer disputes a deliverable, the deal freezes. A moderator reviews the interaction log, verifies submission compliance, and issues an authoritative ruling:
-  - Can order a full refund or partial release.
-  - Applies automated trust score penalties to malicious or non-performing actors.
-  - Generates comprehensive immutable audit logs (`ModeratorAction`).
-
----
-
-## 5. Database Design & Polyglot Persistence Strategy
-
-### Why Polyglot Persistence? (Interview Discussion Point)
-An interviewer will frequently ask: *"Why did you use both PostgreSQL and MongoDB instead of picking just one?"*
-
-**The Senior Engineering Answer**:
-> *"We separated transactional state from polymorphic document data based on access patterns and data integrity requirements:*
-> 1. * **PostgreSQL** handles all core identity, RBAC, deal state transitions, financial negotiations, E2EE public keys, certification approvals, and reputation ledgers. These require strict foreign keys, atomic transactions, row-level locks, and relational constraints (like ensuring a buyer cannot review the same deal twice).*
-> 2. * **MongoDB** handles requirements, vendor profiles, proposals, and ML match caches. In cybersecurity, requirements vary drastically: a cloud infrastructure audit has completely different attributes (AWS/GCP, Terraform, compliance frameworks) compared to a mobile binary reverse-engineering test (APK/IPA, decompilers). MongoDB provides the schema flexibility to store deeply nested, evolving scopes and rich proposals without running heavy schema migrations on relational tables."*
-
-### PostgreSQL Schema Entity Breakdown (12 Tables)
-1. `users`: Real identities, bcrypt hashes, roles, email verification tokens.
-2. `alias_directory`: Public marketplace projection of aliases, trust scores, and cached metrics.
-3. `deals`: Deal state machine, agreed pricing, and reveal consent booleans.
-4. `deal_events`: Immutable timeline of every deal state change, price change, and note.
-5. `messages`: Deal-scoped encrypted message records and system events.
-6. `chat_keys`: Public keys for NaCl asymmetric key exchange indexed by `(deal_id, alias)`.
-7. `certifications`: Verification queue (OSCP, CISSP, CEH, ISO27001) with review status.
-8. `trust_events`: Ledger of score adjustments with reasons and timestamps.
-9. `notifications`: In-app notification queues with read states.
-10. `reviews`: 5-star ratings and feedback with unique compound constraint on `(deal_id, reviewer_role)`.
-11. `audit_logs`: Security and operational audit trail with IP hashes.
-12. `moderator_actions`: Detailed records of administrative overrides and dispute resolutions.
-
----
-
-## 6. Real-Time WebSocket & Event Architecture
-
-- **ASGI Mounting**: Socket.IO is integrated directly into the FastAPI ASGI pipeline using `socketio.ASGIApp(sio, other_asgi_app=app)`, allowing REST endpoints and WebSocket frames to share the same port (8000) and server process.
-- **Room-Based Scoping**:
-  - `deal-{dealId}`: Encapsulates deal-specific E2EE message exchanges, typing indicators, and milestone notifications. Only authorized participants join the room.
-  - `notifications-{alias}`: Dedicated user room receiving instant real-time pushes when new matches, proposals, or status updates occur.
-  - `moderator-room`: Broadcasts instant alerts for pending certifications and dispute flags.
-- **Client Resilience**: The React `useSocket` hook handles connection state monitoring, automatic reconnection with exponential backoff, and clean room teardown on component unmount.
-
----
-
-## 7. Automated 10-Scenario E2E Integration Test Suite
-
-The project includes an end-to-end integration test suite (`apps/api/test_integration.py`) covering all major workflows. Mentioning this in an interview demonstrates high engineering maturity:
-
-```text
-[TEST 1]  Signup + Email Verification + Onboarding (Buyer & Vendor)
-[TEST 2]  Role-Based Access Isolation (403 Forbidden cross-role assertions)
-[TEST 3]  Buyer Requirement Posting + ML Matching Engine Execution
-[TEST 4]  Vendor Proposal Submission + Buyer Deal Acceptance
-[TEST 5]  Client-Side Asymmetric Encrypted Chat (Asserting DB stores ciphertext)
-[TEST 6]  Vendor Certification Upload + Moderator Approval + Trust Score Increment
-[TEST 7]  Deal Lifecycle Progression (NEGOTIATING -> CONTRACTED -> IN_PROGRESS -> REVIEW -> CLOSED) + Peer Reviews
-[TEST 8]  Mutual Consent Identity Reveal Protocol (Dual-consent verification)
-[TEST 9]  Public Marketplace Endpoints (Unauthenticated access validation)
-[TEST 10] Dispute Lifecycle (REVIEW -> DISPUTED) + Moderator Resolution & Trust Penalty
+    [*] --> POSTED: Buyer creates RFP
+    POSTED --> MATCHED: AI match / proposal accepted
+    MATCHED --> NEGOTIATING: Price & scope discussion in E2EE room
+    NEGOTIATING --> CONTRACTED: Terms & price agreed
+    CONTRACTED --> IN_PROGRESS: Vendor starts engagement
+    IN_PROGRESS --> REVIEW: Vendor submits deliverables
+    REVIEW --> CLOSED: Buyer accepts & closes deal
+    NEGOTIATING --> CANCELLED: Mutually cancelled
+    IN_PROGRESS --> DISPUTED: Escalated to Moderator
+    REVIEW --> DISPUTED: Escalated to Moderator
+    DISPUTED --> RESOLVED: Moderator adjudicates + trust delta
 ```
 
 ---
 
-## 8. Key Technical Trade-offs & Engineering Decisions
+## 7. Polyglot Persistence: Why Two Databases?
 
-### 1. Local Sentence-Transformers vs. OpenAI/Cloud Embeddings API
-- **Decision**: Used local `sentence-transformers/all-MiniLM-L6-v2` loaded in-memory via PyTorch/HuggingFace.
-- **Trade-off**: Slightly higher server memory footprint (~120MB model weights) and CPU utilization during embedding inference.
-- **Why it was the right choice**: Zero external API costs, zero vendor lock-in, and crucially: **zero data leakage**. Confidential enterprise cybersecurity requirements are never transmitted to third-party AI APIs.
+A common interview question is: *"Why use **both** PostgreSQL and MongoDB instead of putting everything in one database?"*
 
-### 2. Client-Side TweetNaCl vs. Server-Side Symmetric AES
-- **Decision**: Generated asymmetric keypairs in the browser; encrypted on the client using TweetNaCl `box`.
-- **Trade-off**: Key recovery is impossible if a user clears their browser storage on an uncompleted deal without backup.
-- **Why it was the right choice**: Guarantees true zero-knowledge privacy. Even if an attacker gains root database access, they cannot read vulnerability discussions or deliverables.
+### Comparison & Boundary Decisions
 
-### 3. HttpOnly Session Cookies vs. LocalStorage JWTs
-- **Decision**: Issued self-hosted JWTs inside `HttpOnly`, `SameSite=Lax` cookies.
-- **Trade-off**: Requires proper CORS origin and `allow_credentials=True` configuration on the backend.
-- **Why it was the right choice**: Prevents Cross-Site Scripting (XSS) attacks from exfiltrating authentication tokens.
+| Data Characteristic | Why **PostgreSQL** Fits Better | Why **MongoDB** Fits Better |
+| :--- | :--- | :--- |
+| **Schema Volatility** | Deals, users, trust deltas, reviews, and public chat keys have **fixed, rigid schemas** that rarely change | Security RFPs and vendor capabilities vary wildly (`compliance_needs[]`, `tech_stack[]`, `tools_used[]`, `sample_work[]`, custom methodologies) |
+| **Integrity & Transactions** | Needs **ACID transactions**, **Foreign Keys** (`deals.buyer_alias -> users.alias`), **Composite Keys** (`chat_keys(deal_id, alias)`), and **Unique Constraints** (`(deal_id, reviewer_role)`) | Stores self-contained, rich JSON documents fetched in a single document read without 5-table joins |
+| **Immutability & Auditing** | Financial pricing history, `deal_events`, `trust_events`, `moderator_actions`, and `audit_logs` require strict relational lineage | `match_cache` benefits from native **MongoDB TTL indexes** (`expireAfterSeconds=86400`) for zero-cron automatic cache expiry |
 
-### 4. Background Tasks vs. Heavy Celery/RabbitMQ Infrastructure
-- **Decision**: Utilized FastAPI's built-in `BackgroundTasks` for trust score recomputation and SMTP email dispatches.
-- **Trade-off**: Tasks run within the same process worker; long-running tasks could contend with request threads.
-- **Why it was the right choice**: Kept infrastructure lightweight and maintainable without deploying Redis and Celery workers prematurely, while maintaining asynchronous response times for the end user.
+> [!IMPORTANT]
+> **Why not put everything in PostgreSQL JSONB?**
+> You *could* store requirements in PostgreSQL `JSONB`, and in a single-DB constraint that's a valid alternative. However, keeping marketplace discovery documents in MongoDB allows frictionless schema evolution for cybersecurity domains (cloud vs. hardware vs. compliance audits), native nested-object querying/arrays, and built-in **TTL index expiration** on `match_cache`—while keeping PostgreSQL completely clean, normalized, and strictly relational for identity, deals, E2EE keys, and audit compliance.
+>
+> **Why not put everything in MongoDB?**
+> Because deals, dual-consent state transitions, 1-review-per-role-per-deal guarantees, trust-score arithmetic, and immutable compliance audit trails rely heavily on relational joins, foreign-key referential integrity, and atomic multi-table updates.
 
 ---
 
-## 9. Interview Q&A: Top 10 Questions with Model Answers (STAR Method)
+## 8. Database Design & Data Modeling
 
-### Q1: "Can you explain the overall architecture of SHIELD?"
-**Answer**:
-> *"SHIELD is built as a modular polyglot architecture. The frontend is a React 18 single-page application written in TypeScript with Vite and Tailwind CSS. The backend is an asynchronous FastAPI service running on Python 3.11. For data persistence, we deliberately adopted a polyglot strategy: PostgreSQL with AsyncPG and SQLAlchemy 2.0 manages all relational, transactional, and audit data—such as user credentials, deal state machines, and trust ledgers. MongoDB handles semi-structured data like polymorphic requirement scopes, vendor portfolios, and proposals. Real-time updates and messaging are handled via Python-SocketIO mounted directly on the ASGI app. For security, all chat messages are encrypted client-side using TweetNaCl before reaching the backend."*
+### Entity-Relationship Overview (PostgreSQL + Logical Cross-DB Links)
 
----
+```mermaid
+erDiagram
+    USERS ||--o{ DEALS : "buyer_alias / vendor_alias"
+    USERS ||--o| ALIAS_DIRECTORY : "public directory projection"
+    USERS ||--o{ CERTIFICATIONS : "vendor_alias / reviewed_by"
+    USERS ||--o{ TRUST_EVENTS : "alias"
+    USERS ||--o{ NOTIFICATIONS : "recipient_alias"
+    USERS ||--o{ AUDIT_LOGS : "actor_alias"
+    USERS ||--o{ MODERATOR_ACTIONS : "moderator_alias"
+    DEALS ||--o{ DEAL_EVENTS : "deal_id"
+    DEALS ||--o{ MESSAGES : "deal_id"
+    DEALS ||--o{ CHAT_KEYS : "deal_id (composite PK)"
+    DEALS ||--o{ REVIEWS : "deal_id (unique per role)"
+    USERS ||--o{ MESSAGES : "sender_alias"
+    USERS ||--o{ REVIEWS : "reviewer_alias / reviewee_alias"
 
-### Q2: "How did you implement the machine learning matching engine, and how does it perform at scale?"
-**Answer (STAR Method)**:
-- **Situation**: Buyers post varied cybersecurity requirements (e.g., "Web pentest matching OWASP Top 10 for fintech"), and need quick matches with qualified, trustworthy vendors within budget.
-- **Task**: Create an accurate matching mechanism without incurring prohibitive latency or massive cloud API costs.
-- **Action**: I engineered a two-stage hybrid matching pipeline. The first stage executes a fast Jaccard similarity filter across normalized technical tags (skills, compliance frameworks, tools) combined with a strict budget range overlap test. We take the top 20 candidate vendors and run their profiles through a local `all-MiniLM-L6-v2` SentenceTransformer model to compute 384-dimensional dense semantic vectors. We calculate cosine similarity against the requirement description and apply a weighted formula: 35% Jaccard, 45% semantic similarity, 10% budget overlap, and 10% verified trust boost.
-- **Result**: The engine returns accurate, high-relevance recommendations in under 150 milliseconds on CPU, without leaking sensitive requirement specs to third-party APIs.
-
----
-
-### Q3: "How does the End-to-End Encryption (E2EE) work, and how are keys handled?"
-**Answer**:
-> *"We implemented zero-knowledge client-side encryption using TweetNaCl.js. When a buyer and vendor enter a deal, each browser generates an asymmetric Curve25519 keypair. The secret key is stored strictly in the client's `localStorage` and never touches network traffic. The public key is sent to the server and stored in the `chat_keys` table.
-> 
-> When User A sends a message to User B, User A's browser pulls User B's public key, generates a cryptographically secure 24-byte random nonce, and uses NaCl's authenticated `box` function (XSalsa20 stream cipher + Poly1305 MAC) to produce the ciphertext. The nonce and ciphertext are combined, Base64-encoded, and transmitted to FastAPI. The backend and database only see encrypted noise. When User B receives the payload, their browser splits the nonce and ciphertext and decrypts it using their local private key and User A's public key."*
-
----
-
-### Q4: "How do you enforce role separation and security across the API?"
-**Answer**:
-> *"We implement defense-in-depth across authentication, authorization, and data access:
-> 1. **Authentication**: Users receive a signed JWT stored in an `HttpOnly`, `SameSite=Lax` cookie upon logging in, mitigating XSS token theft.
-> 2. **Authorization**: In FastAPI, we use dependency injection (`Depends`) with role guards like `require_role('vendor')`, `require_buyer`, and `require_moderator`. Any attempt by a buyer to hit a vendor endpoint immediately returns a 403 Forbidden.
-> 3. **Resource Ownership**: Inside endpoints, we verify that the requesting session's alias matches either `deal.buyer_alias` or `deal.vendor_alias`.
-> 4. **Input Validation**: All incoming payloads are strictly validated against Pydantic schemas, stripping unexpected fields and blocking injection vectors."*
-
----
-
-### Q5: "What is the Deal Lifecycle, and how do you prevent race conditions or invalid states?"
-**Answer**:
-> *"Deals are managed by a deterministic Finite State Machine with defined states: `POSTED`, `MATCHED`, `NEGOTIATING`, `CONTRACTED`, `IN_PROGRESS`, `REVIEW`, `CLOSED`, `CANCELLED`, and `DISPUTED`.
-> 
-> We prevent illegal transitions using a centralized transition rule matrix. For example, a deal cannot jump from `NEGOTIATING` directly to `CLOSED`, and only a buyer can close a deal from `REVIEW`. Every state change is executed inside an atomic database transaction that updates the deal status, inserts an immutable `DealEvent` log, creates a chat notification, and dispatches background tasks. If any step fails, the transaction rolls back, preventing inconsistent states."*
-
----
-
-### Q6: "How did you design the trust and reputation system to prevent fraud or review manipulation?"
-**Answer**:
-> *"Reputation is designed as an event-driven ledger rather than an editable scalar. The `trust_events` table logs every point adjustment with its event type (`cert_approved`, `deal_completed`, `review_received`, `deal_cancelled`). Trust scores are calculated as the sum of these deltas clamped between 0 and 100.
-> 
-> To prevent review stuffing or retaliation:
-> 1. Reviews are only unlocked after a deal is officially `CLOSED`.
-> 2. A PostgreSQL unique compound index on `(deal_id, reviewer_role)` guarantees each party can submit at most one review per engagement.
-> 3. Certifications (e.g., OSCP, CISSP) must be uploaded with documentation and verified by a human moderator before awarding trust points."*
-
----
-
-### Q7: "How does the identity reveal process work without breaking anonymity prematurely?"
-**Answer**:
-> *"It uses a two-phase mutual consent protocol. During all marketplace phases, all interactions occur under random or chosen codenames (`Vendor-Shadow`). Real emails and personal details remain isolated in the `users` table.
-> 
-> Once a deal reaches `CLOSED`, either party can trigger `/consent-reveal`. The backend updates that party's consent flag (`buyer_consented_reveal` or `vendor_consented_reveal`). Only when both flags are true does the system set `identity_revealed = true`, generate an immutable audit log, and invoke a background worker that sends a secure email to both parties with the other's verified email and alias. If only one party consents, zero information is disclosed."*
+    USERS {
+        string id PK
+        string email UK
+        string alias UK
+        string role
+        float trust_score
+    }
+    DEALS {
+        string id PK
+        string buyer_alias FK
+        string vendor_alias FK
+        string requirement_id "MongoDB ObjectId ref"
+        string status
+        float agreed_price
+        boolean identity_revealed
+    }
+    CHAT_KEYS {
+        string deal_id PK,FK
+        string alias PK,FK
+        text public_key
+    }
+    REVIEWS {
+        string id PK
+        string deal_id FK
+        string reviewer_alias FK
+        string reviewee_alias FK
+        string reviewer_role
+        int rating
+    }
+```
 
 ---
 
-### Q8: "What was the most challenging technical problem you solved on this project?"
-**Answer (STAR Method)**:
-- **Situation**: During integration testing of the E2EE real-time chat, we observed a race condition where messages sent immediately after deal creation were failing to decrypt on the recipient's client because the recipient's public key had not yet propagated to the database.
-- **Task**: Ensure reliable key exchange before message transmission while preserving a responsive real-time chat experience.
-- **Action**: I implemented a client-side cryptographic handshake protocol. When a deal opens, the client checks if both public keys exist in the deal metadata payload. If the peer's public key is missing, the chat input is gracefully held in an 'Exchanging Keys...' state, while the client initiates a background fetch and Socket.IO handshake. Once the peer key is registered in PostgreSQL, the input enables, and outgoing messages are encrypted.
-- **Result**: Decryption failure rate dropped to 0%, and users experienced seamless end-to-end encrypted messaging with zero message drop or key-mismatch errors.
+### PostgreSQL Schema (12 Tables)
+
+Defined in [`apps/api/app/models/models.py`](apps/api/app/models/models.py).
+
+| # | Table Name | Primary Key (PK) | Foreign Keys (FK) & Indexes | Purpose in SHIELD |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | **`users`** | `id` (UUID String) | Unique Indexes on `email`, `alias`; `email_verified`, `role` | Core account credentials (`password_hash`), role (`buyer`\|`vendor`\|`moderator`), verification tokens, trust score, and directional buyer/vendor rating averages |
+| 2 | **`alias_directory`** | `alias` (String) | — | Fast public-directory projection storing pseudonymous reputation (`trust_score`, `cert_badges[]`, `skills[]`, `completed_deals`, `response_rate`, ratings) without exposing PII from `users` |
+| 3 | **`deals`** | `id` (UUID String) | `buyer_alias -> users.alias`, `vendor_alias -> users.alias`; `requirement_id` (refs MongoDB `buyer_requirements._id`) | Tracks contract lifecycle (`POSTED`, `MATCHED`, `NEGOTIATING`, `CONTRACTED`, `IN_PROGRESS`, `REVIEW`, `CLOSED`, `CANCELLED`, `DISPUTED`, `RESOLVED`), negotiated price history, and dual-consent reveal flags |
+| 4 | **`deal_events`** | `id` (UUID String) | `deal_id -> deals.id` | Append-only timeline of every deal action (`event_type`, `from_status`, `to_status`, `actor_alias`, `note`, JSON `metadata`) |
+| 5 | **`messages`** | `id` (UUID String) | `deal_id -> deals.id`, `sender_alias -> users.alias` | Stores client-encrypted E2EE payloads (`encrypted_content` JSON `{c, n}`), `message_type` (`text`\|`system`), `file_url`, and `read_at` |
+| 6 | **`chat_keys`** | **Composite PK:** `(deal_id, alias)` | `deal_id -> deals.id`, `alias -> users.alias` | Public Curve25519 key registry per participant per deal so peers can compute TweetNaCl shared keys locally |
+| 7 | **`certifications`** | `id` (UUID String) | `vendor_alias -> users.alias`, `reviewed_by -> users.alias` | Vendor security credential uploads (`SOC2`, `ISO27001`, `CREST`, `OSCP`, `HIPAA`, `PCIDSS`, `OTHER`) and moderator approval workflow (`PENDING`\|`APPROVED`\|`REJECTED`) |
+| 8 | **`trust_events`** | `id` (UUID String) | `alias -> users.alias` | Ledger of every reputation change (`cert_approved`, `cert_rejected`, `deal_completed`, `deal_cancelled`, `moderator_adjustment`, `review_received`, `dispute_resolution`) and its `score_delta` |
+| 9 | **`notifications`** | `id` (UUID String) | `recipient_alias -> users.alias` | Persistent in-app alert inbox (`type`, `content`, `ref_id`, `read`) synchronized with live Socket.IO notifications |
+| 10 | **`reviews`** | `id` (UUID String) | `deal_id -> deals.id`, `reviewer_alias -> users.alias`, `reviewee_alias -> users.alias`; **Unique Index** `ix_reviews_deal_role` on `(deal_id, reviewer_role)` | Enforces at most one Buyer review and one Vendor review per closed deal (`rating` 1–5 + `comment`) |
+| 11 | **`audit_logs`** | `id` (UUID String) | `actor_alias -> users.alias` | Security & compliance audit log recording sensitive mutations (`action_type`, `target_alias`, `deal_id`, `metadata`, `ip_hash`) |
+| 12 | **`moderator_actions`** | `id` (UUID String) | `moderator_alias -> users.alias`; Indexes on `moderator_alias`, `target_id`, `action_type` | Immutable governance accountability trail (`CERT_APPROVED`, `CERT_REJECTED`, `USER_TRUST_ADJUSTED`, `DISPUTE_RESOLVED`) with reason & JSON metadata |
+
+> [!NOTE]
+> **Why key foreign relationships by `alias` instead of `users.id`?**
+> Using `alias` as the join key across `deals`, `messages`, `reviews`, and `certifications` enforces **pseudonymity by architecture**: backend queries and API DTOs naturally never touch `email` or `id` when rendering dashboards, deal rooms, or public profiles.
 
 ---
 
-### Q9: "Why didn't you use WebSockets for everything instead of combining REST with Socket.IO?"
-**Answer**:
-> *"We adhered to the principle of using the right protocol for the right access pattern:
-> - **REST (HTTP)** is optimal for request-response transactions requiring idempotency, pagination, caching, status codes, and transactional boundaries—such as authentication, profile updates, proposal submission, file uploads, and state machine transitions.
-> - **WebSockets (Socket.IO)** are optimal for low-latency, bi-directional streaming events—such as real-time chat message distribution, typing indicators, and immediate toast notifications.
-> 
-> Blending both gave us clean API modularity, straightforward unit testing for REST endpoints, and low-latency real-time interactivity where needed."*
+### MongoDB Schema (4 Collections)
+
+Accessed asynchronously via Motor in [`apps/api/app/mongodb/client.py`](apps/api/app/mongodb/client.py) (with a persistent local `mongomock` fallback when `MONGODB_URI` is empty for zero-friction local/dev runs).
+
+| # | Collection Name | Identifier & Cross-Refs | Document Shape (Key Fields) | Purpose & Indexes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | **`buyer_requirements`** | `_id` (`ObjectId`), `alias` (ref `users.alias`) | `title`, `description`, `service_type[]`, `budget_range {min, max}`, `timeline_weeks`, `compliance_needs[]`, `tech_stack[]`, `engagement_type`, `urgency`, `status` (`open`\|`matched`), `matched_vendor_aliases[]`, `proposal_count`, timestamps | Rich variable-schema buyer RFPs fed into the AI matching engine and public opportunity marketplace |
+| 2 | **`vendor_profiles`** | `_id` (`ObjectId`), `alias` (ref `users.alias`) | `service_description`, `categories[]`, `skills[]`, `experience_years`, `compliance_expertise[]`, `tools_used[]`, `rate_range {min, max}`, `sample_work[]`, `is_active`, timestamps | Unstructured vendor capability catalogs indexed by Stage-1 tag sets and Stage-2 neural embeddings |
+| 3 | **`proposals`** | `_id` (`ObjectId`), `requirement_id` (ref `buyer_requirements._id`), `buyer_alias`, `vendor_alias` | `cover_note`, `proposed_price`, `proposed_timeline_weeks`, `methodology`, `relevant_experience`, `status` (`pending`\|`accepted`\|`rejected`\|`withdrawn`), timestamps | Detailed vendor bids attached to requirements; accepting one transitions the workflow into PostgreSQL `deals` |
+| 4 | **`match_cache`** | `_id` (`ObjectId`), `requirement_id`, `vendor_alias` | `scores {jaccard, semantic, budget, trust_boost, final}`, `computed_at` | Stores expensive neural similarity rankings; indexed with **TTL index** (`expireAfterSeconds=86400`, i.e., 24 hours) for automatic cleanup |
 
 ---
 
-### Q10: "If this platform grew to 100,000 active users tomorrow, what would break first and how would you scale it?"
-**Answer**:
-> *"Three primary bottlenecks would emerge, and here is how I would scale them:
-> 1. **Socket.IO Single-Instance Limit**: Currently, Socket.IO runs in-memory on the FastAPI ASGI process. I would introduce a **Redis Pub/Sub adapter** (`socketio.AsyncRedisManager`), enabling horizontal scaling across multiple FastAPI container replicas behind an NGINX or AWS ALB load balancer with sticky sessions.
-> 2. **In-Memory ML Model Inference**: Running `SentenceTransformer` inference on web worker threads would block the event loop under heavy concurrent load. I would extract the ML matching engine into a dedicated microservice (or Celery worker pool with GPU acceleration), or pre-compute and store embeddings in a vector database like **pgvector** or **Qdrant** for sub-millisecond approximate nearest neighbor (ANN) search.
-> 3. **Database Read Contention**: I would implement **PostgreSQL read replicas** for high-volume read endpoints (`/api/marketplace/public/vendors`, `/api/deals/list`), introduce **Redis caching** for vendor directory queries, and use connection pooling via **PgBouncer**."*
+## 9. AI Semantic Matching Engine (Explained from First Principles)
+
+Implemented in [`apps/api/app/utils/matching_engine.py`](apps/api/app/utils/matching_engine.py) and [`apps/api/app/routers/matching.py`](apps/api/app/routers/matching.py).
+
+### Core Concepts from Scratch
+
+If an interviewer asks *"Explain how your AI matching engine actually works under the hood"*, walk through these building blocks clearly:
+
+1. **Why Keyword Search Fails**:
+   If a buyer writes *"Need cloud red-teaming on AWS IAM and EKS clusters before SOC 2 Type II"*, and a vendor writes *"Offensive adversary simulation for Kubernetes & Amazon Web Services identity governance"*, exact SQL keyword matching scores **0% overlap**, even though they mean nearly the same thing.
+
+2. **What is an Embedding (Vector)?**
+   An embedding turns a sentence or paragraph into a fixed-length list of numbers (e.g., `[0.021, -0.148, 0.391, ...]`) where **texts with similar meanings land near each other in geometric space**.
+
+3. **What is `all-MiniLM-L6-v2`?**
+   - It is a compact, open-source pretrained Transformer language model (~80 MB, 6 Transformer layers, **Mini** **L**anguage **M**odel) distilled for semantic similarity tasks.
+   - It encodes any variable-length requirement or vendor bio into a **384-dimensional dense vector** (`ℝ^384`).
+   - It runs locally in **~10–30 ms per encoding on CPU**, with zero GPU requirement.
+
+4. **What is `sentence-transformers`?**
+   A Python library built on Hugging Face Transformers + PyTorch that wraps models like `all-MiniLM-L6-v2` so calling `model.encode([text1, text2])` applies tokenization, Transformer attention, mean-pooling, and vector extraction in one clean call.
+
+5. **What is `scikit-learn` doing here?**
+   `sklearn.metrics.pairwise.cosine_similarity` computes fast vectorized cosine similarity matrices across NumPy arrays between the 1 requirement vector (`1 × 384`) and all Stage-1 candidate vendor vectors (`N × 384`).
+
+6. **What is Cosine Similarity?**
+   Cosine similarity measures the **angle** between two embedding vectors $\mathbf{A}$ and $\mathbf{B}$ rather than their raw length:
+   $$\text{cosine\_similarity}(\mathbf{A}, \mathbf{B}) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \, \|\mathbf{B}\|}$$
+   - `1.0` → pointing in the same semantic direction (very high conceptual match)
+   - `0.0` → orthogonal / unrelated
+   - Code clamps negative values with `max(0.0, score)` so semantic scores stay in `[0.0, 1.0]`.
+
+7. **What is Jaccard Similarity?**
+   Jaccard measures **exact set overlap** on normalized lowercase tags/skills (`skills`, `categories`, `compliance_expertise`, `tools_used` vs. `service_type`, `compliance_needs`, `tech_stack`):
+   $$\text{Jaccard}(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
+   It anchors the ranking with hard technical & compliance constraints (like `ISO 27001` or `Terraform`) so pure prose similarity cannot override missing mandatory skills.
 
 ---
 
-## 10. Future Scalability & Production Roadmap
+### Two-Stage Matching Pipeline & Scoring Formula
 
-1. **Vector Database Migration**: Transition from on-the-fly local cosine similarity to **pgvector** or **Milvus/Qdrant** with HNSW indexing for scalable ANN search across 500,000+ vendor profiles.
-2. **Cryptographic Escrow Smart Contracts**: Optional blockchain-based multi-signature escrow (Ethereum/Polygon ERC-20 USDC) where funds are locked until milestone approval or moderator arbitration.
-3. **Decentralized Storage (IPFS / Filecoin / S3 Presigned URLs)**: Secure encrypted deliverable storage with client-side encrypted blobs, preventing server disks from storing sensitive penetration test deliverables.
-4. **Automated Credential Verification**: Direct OAuth API integrations with credentialing bodies (OffSec, ISC2, CompTIA) for instant, cryptographically verifiable badge issuance.
+```mermaid
+flowchart TD
+    REQ["Buyer Requirement (tags + budget + free-text description)"] --> S1
+    VP["Active MongoDB vendor_profiles + Postgres trust_score"] --> S1
+
+    subgraph S1["Stage 1: Fast Deterministic Pre-Filter (All Active Vendors)"]
+        J["Jaccard Overlap: vendor(skills + categories + compliance + tools) vs req(service_type + compliance + tech_stack)"]
+        B["Budget Overlap: 1.0 if min(v_max, r_max) - max(v_min, r_min) > 0 else 0.0"]
+        T["Trust Boost: trust_score / 100.0"]
+        R1["Preliminary Score = 0.50*Jaccard + 0.25*Budget + 0.25*Trust -> Keep Top 20"]
+        J --> R1
+        B --> R1
+        T --> R1
+    end
+
+    S1 -->|"Top 20 Candidates"| S2
+
+    subgraph S2["Stage 2: Neural Semantic Re-Ranking (Top 20 Only)"]
+        ENC["Lazy-loaded SentenceTransformer all-MiniLM-L6-v2 (384-dim vectors)"]
+        COS["scikit-learn cosine_similarity(req.description, vendor.service_description)"]
+        FINAL["Final Score = 0.35*Jaccard + 0.45*Semantic + 0.10*Budget + 0.10*Trust"]
+        ENC --> COS --> FINAL
+    end
+
+    S2 -->|"Top 10 Ranked Vendors"| OUT["Return MatchBreakdown + Cache in MongoDB match_cache (TTL 24h)"]
+```
+
+| Score Component | Weight | Why This Weight? |
+| :--- | :---: | :--- |
+| **Semantic Similarity (`all-MiniLM-L6-v2`)** | **45%** | Largest weight—captures nuanced domain intent and phrasing differences across descriptions |
+| **Jaccard Tag Overlap** | **35%** | Strong deterministic anchor for concrete frameworks, tools, and compliance certifications |
+| **Budget Range Overlap** | **10%** | Soft compatibility signal (`1.0` if vendor & buyer bands intersect, else `0.0`) |
+| **Normalized Trust Score** | **10%** | Breaks ties in favor of verified, highly-rated vendors without starving qualified newcomers |
+
+> [!TIP]
+> **Performance Engineering Detail**: The `SentenceTransformer` model is **lazy-loaded via a thread-safe singleton (`_get_model()`)** on first matching request rather than during FastAPI startup—keeping cold boot fast while still failing gracefully (falling back to Stage-1 scores if ML runtime fails in a constrained environment). Results are cached in MongoDB `match_cache` with a 24-hour TTL unless `?refresh=true` is passed.
 
 ---
 
-## 11. Quick-Reference Cheat Sheet (Before Entering the Room)
+### Why Local Embeddings Instead of External LLM API Calls?
 
-| Metric / Dimension | Specification |
-|---|---|
-| **Project Name** | **SHIELD** — Anonymous Cybersecurity Services Marketplace |
-| **Primary Frontend** | React 18, Vite, TypeScript, TailwindCSS, Lucide React |
-| **Primary Backend** | FastAPI (Python 3.11+), Uvicorn ASGI, Pydantic v2 |
-| **Databases** | PostgreSQL (AsyncPG, SQLAlchemy 2.0) + MongoDB (Motor Async) |
-| **Real-Time Protocol** | Python-SocketIO (ASGI mounted) |
-| **Encryption** | TweetNaCl.js (Curve25519, XSalsa20, Poly1305 authenticated `box`) |
-| **ML Model** | `sentence-transformers/all-MiniLM-L6-v2` (384-dimensional dense vectors) |
-| **Matching Formula** | `0.35 * Jaccard + 0.45 * Semantic + 0.10 * Budget + 0.10 * Trust` |
-| **Auth Mechanism** | Self-hosted JWT session tokens stored in HttpOnly SameSite cookies + Bcrypt |
-| **Deal States (7)** | `POSTED` $\rightarrow$ `MATCHED` $\rightarrow$ `NEGOTIATING` $\rightarrow$ `CONTRACTED` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `REVIEW` $\rightarrow$ `CLOSED` (Branches: `DISPUTED`, `CANCELLED`) |
-| **Testing** | 10 Automated E2E Scenarios (`apps/api/test_integration.py`) |
-| **Key Differentiator** | Double-blind zero-knowledge anonymity with optional mutual consent identity reveal |
+| Criterion | Local `all-MiniLM-L6-v2` (SHIELD's Choice) | Calling External LLM API (GPT / Claude / Gemini) |
+| :--- | :--- | :--- |
+| **Privacy & Confidentiality** | **100% on-premise**: confidential cybersecurity weaknesses and compliance gaps never leave SHIELD's server | Every RFP description would be transmitted to a third-party AI vendor |
+| **Cost at Scale** | **$0 per match**: zero API keys, zero per-token billing | Token cost scales linearly with `#requirements × #vendors` |
+| **Latency & Concurrency** | Fast batch matrix cosine similarity (**tens of milliseconds**) | Network round-trips + rate limits + prompt overhead |
+| **Auditability & Determinism** | Exact reproducible numeric breakdown (`jaccard`, `semantic`, `budget`, `trust_boost`, `final`) | LLM scores can drift non-deterministically between runs |
+
+*Note: An LLM API would only be complementary **optional UX sugar** (e.g., generating a human-readable "Why this vendor matched" paragraph), whereas embeddings + structured scoring are fundamentally better for ranking.*
 
 ---
-*Created for interview preparation. Confidential — internal candidate guide.*
+
+## 10. Authentication, Authorization & Zero-Knowledge E2EE
+
+### Authentication & Session Flow
+
+Defined in [`apps/api/app/auth/`](apps/api/app/auth/jwt_handler.py) and [`apps/api/app/routers/auth.py`](apps/api/app/routers/auth.py):
+
+1. **Strict Pseudonymous Alias Enforcement**:
+   - Regex: `^(Vendor|Buyer)-[a-zA-Z0-9]{3,16}$`
+   - Case-insensitive **15-word blocklist** (`admin`, `root`, `system`, `shield`, `mod`, `moderator`, `staff`, `official`, `support`, `help`, `security`, `verify`, `verified`, `bot`, `api`) prevents impersonation.
+2. **Password Hashing**:
+   - `bcrypt` directly (`rounds=12`, salted per user).
+3. **JWT in `HttpOnly` Cookie (`shield_token`)**:
+   - Signed with `HS256` (`7-day` expiration) containing `{userId, alias, role, iat, exp}`.
+   - Stored in an **`HttpOnly`, `SameSite=Lax`** cookie rather than `localStorage`—preventing XSS scripts from exfiltrating auth tokens.
+4. **Email Verification Gate**:
+   - Signup generates a cryptographic `secrets.token_urlsafe(32)` token (`24-hour` expiry) saved on `users` and triggers verification email via `BackgroundTasks` (also logged as `[DEV VERIFY]` when SMTP isn't configured).
+5. **FastAPI Dependency Injection RBAC**:
+   - `get_current_user` extracts and validates the `shield_token` cookie, queries `users`, and fails with `401` if invalid/missing.
+   - `require_role(*roles)` factory yields `require_buyer`, `require_vendor`, `require_moderator`, and `require_buyer_or_vendor`, returning `403 Forbidden` on role mismatch.
+
+### End-to-End Encrypted Deal Room (`TweetNaCl`)
+
+Implemented in [`apps/web-vite/src/lib/crypto/encryption.ts`](apps/web-vite/src/lib/crypto/encryption.ts) and [`apps/web-vite/src/pages/deal/DealChat.tsx`](apps/web-vite/src/pages/deal/DealChat.tsx):
+
+1. When a buyer or vendor opens a deal chat room, the browser checks `localStorage` (`shield_keypair_{dealId}_{alias}`). If missing, it generates a fresh **Curve25519 keypair** (`nacl.box.keyPair()`).
+2. Only the **Base64 public key** is uploaded to `POST /api/deals/{dealId}/keys` and persisted in PostgreSQL `chat_keys(deal_id, alias)`. The **secret key never leaves the browser**.
+3. When sending a message, the client computes a random 24-byte nonce (`nacl.randomBytes(24)`), encrypts UTF-8 text using `nacl.box(msgBytes, nonce, peerPublicKey, mySecretKey)` (**XSalsa20 stream cipher + Poly1305 MAC**), and sends `JSON.stringify({ c: base64Ciphertext, n: base64Nonce })`.
+4. FastAPI persists only that ciphertext JSON string in `messages.encrypted_content` and broadcasts it via Socket.IO room `deal-{dealId}`.
+5. The recipient's browser decrypts using `nacl.box.open(ciphertext, nonce, senderPublicKey, recipientSecretKey)`.
+
+> [!NOTE]
+> **Smart UX Detail**: Because the authenticated sender might revisit the deal and read their *own* sent messages in history, `nacl.box` is **symmetric in shared secret**: `ECDH(SenderPriv, PeerPub) == ECDH(PeerPriv, SenderPub)`. So the sender can always decrypt their own historical messages using `(peerPublicKey, mySecretKey)` too!
+
+---
+
+## 11. Access Roles & Permission Matrix
+
+SHIELD strictly enforces **3 system roles** (`buyer`, `vendor`, `moderator`), plus **Public / Unauthenticated** read-only transparency views. Moderator accounts cannot be created via public `/api/auth/signup`—they are pre-seeded (`mod@shield.local` / `Moderator-SHIELD`).
+
+| Capability / Route Area | Public (Guest) | `buyer` | `vendor` | `moderator` |
+| :--- | :---: | :---: | :---: | :---: |
+| View verified alias profiles & platform transparency feed (`/marketplace/*`) | ✅ | ✅ | ✅ | ✅ |
+| Post security RFPs & manage own requirements (`/api/buyer/*`) | ❌ | ✅ | ❌ | ❌ |
+| Run AI semantic vendor matching (`/api/matching/{req_id}`) | ❌ | ✅ *(own reqs)* | ❌ | ❌ |
+| Browse open anonymized RFPs & submit/withdraw proposals (`/api/vendor/*`) | ❌ | ❌ | ✅ | ❌ |
+| Accept/reject proposals (spawns a PostgreSQL `Deal`) | ❌ | ✅ *(own reqs)* | ❌ | ❌ |
+| Negotiate pricing, advance deal states, E2EE chat, rate counterparty (`/api/deals/*`) | ❌ | ✅ *(party to deal)* | ✅ *(party to deal)* | ❌ |
+| Dual-consent identity reveal (`/api/deals/{id}/reveal-identity`) | ❌ | ✅ *(consent 1/2)* | ✅ *(consent 2/2)* | ❌ |
+| Upload security certifications (`SOC2`, `OSCP`, etc.) | ❌ | ❌ | ✅ | ❌ |
+| Approve/reject certifications, adjust user trust, resolve disputes (`/api/moderator/*`) | ❌ | ❌ | ❌ | ✅ |
+
+---
+
+## 12. Email & Real-Time Notification Service
+
+Implemented across [`apps/api/app/email/mailer.py`](apps/api/app/email/mailer.py), [`templates.py`](apps/api/app/email/templates.py), [`sockets/manager.py`](apps/api/app/sockets/manager.py), and [`routers/notifications.py`](apps/api/app/routers/notifications.py).
+
+### 1. Transactional Email Pipeline
+
+- **Transport**: Python standard library `smtplib.SMTP("smtp.gmail.com", 587)` with `ehlo()` → `starttls()` → `login(gmail_user, gmail_app_password)` → `sendmail()` using `MIMEMultipart("alternative")` (HTML + plain-text fallback).
+- **Non-Blocking Dispatch**: Every route triggers email functions via **FastAPI `BackgroundTasks`** (`background_tasks.add_task(...)`) so SMTP network latency never blocks REST API responses.
+- **Zero-Crash Local Dev Fallback**: If `GMAIL_USER` or `GMAIL_APP_PASSWORD` is blank in `.env`, the mailer gracefully logs `[DEV EMAIL] To: ... | Subject: ...` instead of throwing exceptions—keeping local testing smooth.
+- **Implemented HTML Templates**:
+  1. Email Verification (`build_verification_email`)
+  2. New Proposal Received (`build_proposal_received_email`)
+  3. Proposal Accepted (`build_proposal_accepted_email`)
+  4. Deal Status Updated (`build_deal_status_email`)
+  5. Mutual Identity Reveal (`build_identity_reveal_email`) — emails both real contact emails once dual consent completes
+  6. Password Reset (`build_password_reset_email` — template built and ready for future password-reset endpoint)
+
+### 2. Real-Time In-App Notifications
+
+- **Persistence**: Inserted into PostgreSQL `notifications` table (`type`, `content`, `ref_id`, `read`).
+- **Live Push**: Socket.IO server maintains per-user rooms (`notifications-{alias}`) and emits `new-notification` immediately when a proposal arrives, deal status changes, chat message posts, or cert/dispute review completes.
+- **Frontend Sync**: `NotificationBell.tsx` listens on `notifications-{alias}` and invalidates the TanStack Query cache so unread badge counts update in real time without page reload.
+
+---
+
+## 13. Testing & Verification Strategy
+
+### Automated E2E API Integration Suite (`apps/api/test_integration.py`)
+
+Verified via **10 end-to-end integration test scenarios** running against the live FastAPI + PostgreSQL + MongoDB/mongomock stack:
+
+| Test # | Scenario Name | What It Verifies |
+| :---: | :--- | :--- |
+| **1** | `test_1_signup_and_verification` | Buyer & vendor signup, alias validation, verification token creation, email verification & login cookie |
+| **2** | `test_2_role_isolation` | RBAC enforcement: vendor blocked from buyer routes (`403`), buyer blocked from vendor/moderator routes (`403`) |
+| **3** | `test_3_requirement_and_matching` | Creating vendor profile + buyer requirement, invoking AI semantic matching engine, verifying ranked score breakdown |
+| **4** | `test_4_proposal_and_deal_creation` | Vendor submitting proposal → Buyer accepting proposal → PostgreSQL `Deal` (`MATCHED`) & `deal_events` creation |
+| **5** | `test_5_encrypted_chat` | Exchanging Curve25519 `chat_keys` + sending/fetching encrypted message payloads (`encrypted_content`) |
+| **6** | `test_6_certification_review` | Vendor cert upload → Moderator login → Cert approval → Trust score increment & `moderator_actions` audit record |
+| **7** | `test_7_deal_closure_and_rating` | Advancing deal (`NEGOTIATING → CONTRACTED → IN_PROGRESS → REVIEW → CLOSED`) + bidirectional reviews + `UNIQUE(deal_id, reviewer_role)` |
+| **8** | `test_8_identity_reveal` | Single-party consent keeps `identity_revealed=false`; second party's consent triggers reveal (`identity_revealed=true`) + audit log |
+| **9** | `test_9_public_pages` | Public marketplace endpoints (`/marketplace/directory`, `/marketplace/activity`, `/marketplace/opportunities`) expose aliases with zero PII |
+| **10** | `test_10_moderator_dispute_resolution` | Opening a `DISPUTED` deal → Moderator resolving dispute (`RESOLVED`) + applying trust penalty (`trust_events`) + audit trail |
+
+### Frontend Static Analysis & Build Verification
+
+- **`oxlint` (`npm run lint`)**: Static lint verification across `apps/web-vite` (**0 errors**).
+- **`tsc -b` (`npm run typecheck`)**: Strict TypeScript project compilation across React components, hooks, and crypto modules.
+- **`vite build` (`npm run build`)**: Production bundle compilation verifying tree-shaking, asset emission, and zero broken imports.
+
+---
+
+## 14. Engineering Challenges & How They Were Solved
+
+> [!TIP]
+> Frame interview answers around **real engineering problems, why naive approaches broke, and how you fixed them**. Every challenge below comes directly from this codebase's architecture.
+
+### Challenge 1: Cross-Database Consistency Between MongoDB and PostgreSQL
+- **Problem**: A single marketplace workflow spans both databases—for example, accepting a vendor `proposal` in MongoDB must mark the `buyer_requirement` as `matched`, reject competing `proposals`, *and* insert a `Deal`, `DealEvent`, and `Notification` in PostgreSQL. MongoDB and PostgreSQL do **not** share a distributed 2-phase commit transaction.
+- **Solution**: Ordered operations cleanly so authoritative PostgreSQL state commits deterministically alongside idempotent MongoDB status updates, using consistent string references (`requirement_id`) and audit events (`deal_events`) so no orphaned partial deals occur.
+
+### Challenge 2: Cold-Start Latency & Memory Pressure from `all-MiniLM-L6-v2`
+- **Problem**: Importing and initializing PyTorch + `SentenceTransformer("all-MiniLM-L6-v2")` eagerly on server boot slows down Uvicorn startup and blocks readiness checks—plus scoring every vendor in the database with a neural Transformer doesn't scale linearly.
+- **Solution**: Implemented a **two-stage retrieval architecture** (O(N) set-based Jaccard pre-filter down to Top 20 → neural cosine re-rank on only 20 profiles), **lazy singleton model loading** (`_get_model()`), graceful fallback scoring if ML initialization fails, and **24-hour TTL caching** in MongoDB `match_cache`.
+
+### Challenge 3: Client-Side E2EE Key Lifecycle vs. Plaintext-Free Persistence
+- **Problem**: In a browser-only E2EE system, if the server generates keys, it isn't truly E2EE. Conversely, if a user opens a deal chat before their counterparty has visited the chat page, the peer's public key doesn't exist yet—or encrypted messages stored as JSON envelopes fail naive string rendering.
+- **Solution**: Generated **Curve25519** keypairs lazily per `(dealId, alias)` on the client in `localStorage`, uploaded only public keys to PostgreSQL `chat_keys(deal_id, alias)`, disabled encryption until peer public keys are present with clear UI state, and wrapped payloads in `{ c, n }` ciphertext+nonce JSON envelopes decrypted symmetrically via `nacl.box.open`.
+
+### Challenge 4: FastAPI `BackgroundTasks` & Database Session / Event-Loop Safety
+- **Problem**: Passing a request-scoped SQLAlchemy session or calling synchronous SMTP code directly inside async endpoints either blocks the ASGI event loop or fails with closed-session errors after the HTTP response returns.
+- **Solution**: Extracted primitive scalar values (emails, aliases, deal IDs) *before* returning the response and offloaded `smtplib` work cleanly to FastAPI `BackgroundTasks`, while protecting the ML model loader and SMTP transport from crashing local dev via clean fallbacks.
+
+### Challenge 5: Enforcing Pseudonymity Across Public Directories & Notifications
+- **Problem**: A single slipped field (`email`, `user.id`, or raw Mongo `_id` leakage) in a public marketplace response, WebSocket broadcast, or error message breaks the entire anonymous marketplace guarantee.
+- **Solution**: Enforced explicit Pydantic response DTOs (`schemas/`), separated public `alias_directory` projections from private `users` credentials, blocked privileged words in aliases via regex + blocklist, and restricted real email disclosure strictly to the **dual-consent reveal trigger**.
+
+### Challenge 6: Dual-Role Deal State Machine & Single-Review Invariants
+- **Problem**: Allowing buyers and vendors to jump arbitrarily between deal statuses or spam multiple 5-star reviews on the same deal would corrupt `trust_score` calculations.
+- **Solution**: Enforced strict role-gated state transition validation in `deals.py`, logged every transition to `deal_events`, and enforced a PostgreSQL composite unique index (`ix_reviews_deal_role` on `(deal_id, reviewer_role)`) alongside dynamic weighted trust score recalculation.
+
+---
+
+## 15. Future Optimizations & Production Roadmap
+
+| Priority | Area | Current State | Production Optimization |
+| :---: | :--- | :--- | :--- |
+| **P0** | **Multi-Device E2EE & Key Verification** | Curve25519 keys live in browser `localStorage`; clearing storage loses old message decryption | Add passphrase-encrypted key backup (`PBKDF2`/`Argon2` + AES-GCM sync blob) and **Safety Number / key-fingerprint verification** to prevent server MITM key substitution |
+| **P0** | **Socket.IO Room Auth & Rate Limiting** | Socket rooms join by `deal-{id}` / `notifications-{alias}` event payload | Authenticate Socket.IO `connect` handshake using the signed `shield_token` JWT cookie and verify deal membership before allowing `join-deal`; add Redis-backed rate limiting on auth & chat |
+| **P1** | **Pre-Computed Vector Index (`pgvector` / Qdrant)** | `all-MiniLM-L6-v2` encodes top-20 vendor bios on demand with 24h `match_cache` | Persist vendor 384-dim embeddings on profile update and use HNSW vector indexing (`pgvector` or MongoDB Atlas Vector Search) to scale cleanly to 100k+ vendors |
+| **P1** | **Escrow & Milestone Payments** | Negotiated `agreed_price` tracked relationally without payment capture | Integrate **Stripe Connect Escrow / Hold & Release** tied to `CONTRACTED → IN_PROGRESS → REVIEW → CLOSED` milestones |
+| **P1** | **Encrypted File Attachments** | `messages.file_url` schema column exists; chat focuses on encrypted text | Stream client-encrypted deliverable PDFs/pentest reports (encrypted with `nacl.secretbox` file key) to S3 / R2 presigned URLs |
+| **P2** | **Rules of Engagement (RoE) & Legal Audit** | Identity reveal & deal events logged in PostgreSQL | Add clickwrap/DocuSign RoE authorization letters & cryptographic hash timestamping before penetration tests enter `IN_PROGRESS` |
+| **P2** | **Password Reset & Managed DBs** | `build_password_reset_email` template exists; `mongomock` fallback supports local dev | Wire `/api/auth/forgot-password` + `/reset-password` endpoints and deploy managed PostgreSQL + MongoDB Atlas replicas with Alembic CI migrations |
